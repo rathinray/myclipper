@@ -1,0 +1,61 @@
+# Turn words for the local scorer (used when there is no AI key, or to top up AI picks).
+# A story, a twist or an argument is often close to these words, so windows with more of them score higher.
+# One word or phrase per line. Lines starting with # are ignored. Edit freely.
+# Lines starting with - are FILLER: windows with them are pushed down (sponsor reads, channel plugs).
+# English
+but
+actually
+why
+how
+because
+wait
+suddenly
+wrong
+mistake
+never
+finally
+imagine
+the problem
+turns out
+the reason
+what if
+# Hinglish
+lekin
+kyun
+kyu
+kaise
+achanak
+galti
+matlab
+suno
+ruko
+dekho
+socho
+pata hai
+# Hindi
+लेकिन
+क्यों
+कैसे
+अचानक
+गलती
+मतलब
+सुनो
+रुको
+देखो
+# Filler
+- like and subscribe
+- subscribe
+- hit the bell
+- link in description
+- link in the description
+- sponsored
+- sponsor
+- promo code
+- discount code
+- use code
+- super chat
+- superchat
+- membership
+- subscribe karo
+- like karo
+- सब्सक्राइब

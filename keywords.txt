@@ -1,0 +1,48 @@
+# Excitement words for the local scorer (used when there is no AI key).
+# One word or phrase per line. Lines starting with # are ignored. Edit freely.
+# English
+oh my god
+omg
+no way
+wait what
+wow
+unbelievable
+insane
+crazy
+amazing
+incredible
+shocking
+are you kidding
+let's go
+oh no
+holy
+the secret
+the truth
+finally
+# Hinglish / Hindi
+arre
+arey
+bhaago
+bhago
+kya baat
+kya baat hai
+oh teri
+baap re
+are baap re
+gazab
+kamaal
+pagal
+sach mein
+bas kar
+अरे
+वाह
+# Bengali (romanised and script)
+ki darun
+darun
+ore baba
+baap re baap
+ki holo
+sotti
+দারুণ
+ওরে বাবা
+কী হলো

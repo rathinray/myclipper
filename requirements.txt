@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn>=0.29
+yt-dlp[default]>=2025.1.1
+faster-whisper>=1.1
+numpy>=1.26
+opencv-python-headless>=4.8,<5  # Follow speaker: face detection (4.x bundles the face models)
+httpx>=0.27  # uploads to YouTube / Facebook, and the tests (FastAPI TestClient)

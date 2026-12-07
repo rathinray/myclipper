@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyClipper: vertical clips from long videos, on your laptop</title>
+<meta name="description" content="Paste a video link, frame it, pick a caption style and get sharp 9:16 clips of its best moments, made on your own laptop.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#1c1c1c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238fa68e' d='M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<!--
+  Design: tasteskill 2.5.1 (design-taste-frontend), kind software, applied as a tool screen.
+  Deal: palette charcoal-room-sage (a near-black room lets the clips' own colour carry the screen; the
+  muted sage marks only the one action and progress), type host (Host Grotesk + JetBrains Mono),
+  radius soft, buttons tonal, mark arc. Kit rules inlined (one-file app): tokens, .btn, .field, .card,
+  nav words, focus ring and the motion numbers from references/motion.md.
+  Views: Create (#create), My clips (#library), About (#about).
+-->
+<style>
+:root {
+  --p-bg: #1c1c1c; --p-surface: #262626; --p-ink: #f1f1ef; --p-muted: #9a9b96;
+  --p-accent: #8fa68e; --p-accent-ink: #1c1c1c; --p-action: #8fa68e; --p-action-ink: #1c1c1c;
+  --p-inv-bg: #c8c5ba; --p-inv-surface: #bab8ae; --p-inv-ink: #1c1c1c; --p-inv-muted: #454442;
+  --p-inv-accent: #1c1c1c; --p-inv-accent-ink: #c8c5ba; --p-inv-action: #1c1c1c; --p-inv-action-ink: #c8c5ba;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500; --display-tracking: -0.035em;
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
+  --container: 1280px; --gut: 80px; --nav: 72px;
+  --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-card: 18px; --t-h3: 24px;
+  --t-h2: clamp(30px, 1.72vw + 23.3px, 48px);
+  --t-h1: clamp(38px, 3.24vw + 25.4px, 72px);
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-btn: 8px;
+  --btn-h: 44px; --field-h: 48px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --m-ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --m-in: 150ms; --m-out: 120ms; --m-press: 90ms;
+
+  --bg: var(--p-bg); --surface: var(--p-surface); --ink: var(--p-ink); --muted: var(--p-muted);
+  --action: var(--p-action); --action-ink: var(--p-action-ink);
+  --line: color-mix(in oklab, var(--ink) 11%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
+  --error: color-mix(in oklab, #d92d20 72%, var(--ink));
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: var(--p-inv-bg); --surface: var(--p-inv-surface); --ink: var(--p-inv-ink); --muted: var(--p-inv-muted);
+    --action: var(--p-inv-action); --action-ink: var(--p-inv-action-ink);
+    --error: color-mix(in oklab, #d92d20 70%, var(--ink));
+    color-scheme: light;
+  }
+}
+@media (max-width: 639px) { :root { --gut: 16px; --nav: 56px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+       font: 400 var(--t-body)/1.6 var(--font-text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 2px; }
+.wrap { width: 100%; max-width: calc(var(--container) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); font-size: var(--t-label); letter-spacing: 0; }
+.skip-link { position: absolute; left: var(--gut); top: -100px; background: var(--bg); color: var(--ink); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); z-index: 20; }
+.skip-link:focus { top: var(--s-3); }
+[hidden] { display: none !important; }
+
+/* ---- header: fixed, opaque, one hairline; brand, the three views, the mode */
+.nav { position: fixed; inset: 0 0 auto 0; height: var(--nav); background: var(--bg); border-bottom: 1px solid var(--line); z-index: 10; }
+.nav .wrap { height: 100%; display: flex; align-items: center; gap: var(--s-6); }
+.brand { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink); text-decoration: none;
+         font: var(--display-weight) 20px/1 var(--font-display); letter-spacing: -0.02em; }
+.mark { width: 24px; height: 24px; background: currentColor; flex: none;
+        -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
+.mark[data-mark="arc"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z'/%3E%3C/svg%3E"); color: var(--action); }
+.menu { display: flex; gap: var(--s-5); margin: 0; padding: 0; list-style: none; }
+.menu a { position: relative; display: inline-flex; align-items: center; height: var(--nav); color: var(--muted); text-decoration: none;
+          font: 500 15px/1 var(--font-text); white-space: nowrap; transition: color var(--m-out) var(--ease); }
+.menu a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink);
+                 transform: scaleX(0); transform-origin: right; transition: transform var(--m-out) var(--ease); }
+.menu a[aria-current="page"] { color: var(--ink); }
+.menu a[aria-current="page"]::after { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .menu a:hover { color: var(--ink); transition-duration: var(--m-in); }
+  .menu a:not([aria-current="page"]):hover::after { transform: scaleX(1); transform-origin: left; height: 1px; transition-duration: var(--m-in); }
+}
+.mode { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s-2); font: 500 var(--t-label)/1 var(--font-text); color: var(--muted); white-space: nowrap; }
+.mode b { font-weight: 500; color: var(--ink); }
+.mode::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.mode[data-ai="1"]::before { background: var(--action); }
+@media (max-width: 639px) { .nav .wrap { gap: var(--s-4); } .brand span.name { display: none; } .menu { gap: var(--s-4); } .mode .lbl { display: none; } }
+
+main { flex: 1; padding-top: calc(var(--nav) + var(--s-7)); padding-bottom: var(--s-9); }
+@media (max-width: 639px) { main { padding-top: calc(var(--nav) + var(--s-5)); padding-bottom: var(--s-8); } }
+
+h1 { margin: 0; font: var(--display-weight) var(--t-h1)/1.04 var(--font-display); letter-spacing: var(--display-tracking); }
+h2 { margin: 0; font: var(--display-weight) var(--t-h2)/1.1 var(--font-display); letter-spacing: var(--display-tracking); }
+.lead { margin: var(--s-4) 0 0; font-size: var(--t-lead); line-height: 1.6; max-width: 52ch; }
+.meta-line { margin: var(--s-3) 0 var(--s-6); color: var(--muted); font-size: var(--t-small); max-width: 62ch; }
+
+/* ---- Create: steps left (columns 1-7), the phone preview right (9-12), on the kit's 12-column grid */
+.create { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); align-items: start; }
+.create-head { grid-column: 1 / -1; margin-bottom: var(--s-6); }
+.create-head h1 { font-size: var(--t-h2); line-height: 1.1; }
+.steps-col { grid-column: 1 / 8; display: grid; gap: var(--s-4); }
+.preview-col { grid-column: 9 / 13; position: sticky; top: calc(var(--nav) + var(--s-5)); }
+@media (max-width: 1023px) {
+  .steps-col, .preview-col { grid-column: 1 / -1; }
+  .create-head { order: -2; }
+  .preview-col { position: static; order: -1; margin-bottom: var(--s-5); }
+  .preview-col .phone, .preview-col .preview-meta { max-width: 240px; }
+}
+
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5) var(--s-6) var(--s-6); }
+@media (max-width: 639px) { .step { padding: var(--s-4); } }
+.step__head { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-4); }
+.step__head .mono { color: var(--muted); }
+.step__head h2 { font: 500 var(--t-card)/1.3 var(--font-text); letter-spacing: -0.01em; }
+.step__head .hint { margin-left: auto; color: var(--muted); font-size: var(--t-label); text-align: right; }
+
+.field { display: grid; gap: var(--s-2); align-content: start; font-size: var(--t-small); font-weight: 500; }
+.field input:not([type="color"]):not([type="range"]), .field select {
+  width: 100%; min-width: 0; height: var(--field-h); padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--ink); font: 400 var(--t-body)/1.4 var(--font-text);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease); }
+.field input:focus, .field select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 30%, transparent); }
+.field input[aria-invalid="true"] { border: 2px solid var(--error); }
+.field__hint { font-weight: 400; color: var(--muted); font-size: var(--t-label); }
+.field__error { font: 500 var(--t-small)/1.4 var(--font-text); color: var(--error); }
+.form__status { margin: 0; min-height: 1.5em; font-size: var(--t-small); }
+.form__status.is-error { color: var(--error); }
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); align-items: end; }
+@media (max-width: 639px) { .row, .row--2, .link-row { grid-template-columns: minmax(0, 1fr); } }
+input[type="range"] { width: 100%; accent-color: var(--action); height: 28px; }
+input[type="color"] { width: 100%; height: var(--field-h); padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); cursor: pointer; }
+
+/* ---- buttons (dealt look: tonal) */
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+       height: var(--btn-h); padding: 0 var(--s-5); border-radius: var(--r-btn); border: 1px solid transparent;
+       font: 500 var(--t-body)/1 var(--font-text); white-space: nowrap; cursor: pointer; text-decoration: none;
+       transition: background-color var(--m-out) var(--ease), transform var(--m-out) var(--ease); }
+.btn--primary { background: var(--action); color: var(--action-ink); }
+.btn--secondary { background: color-mix(in oklab, var(--ink) 8%, var(--bg)); color: var(--ink); }
+.btn--wide { width: 100%; height: 52px; font-size: var(--t-lead); }
+.btn:disabled { cursor: default; opacity: .5; }
+.m-arrow { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--m-out) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { transform: translateY(-1px); transition-duration: var(--m-in); }
+  .btn--primary:not(:disabled):hover { background: color-mix(in oklab, var(--action) 86%, var(--ink)); }
+  .btn--secondary:not(:disabled):hover { background: color-mix(in oklab, var(--ink) 14%, var(--bg)); }
+  .btn:not(:disabled):hover .m-arrow { transform: translateX(3px); transition-duration: var(--m-in); }
+}
+.btn:not(:disabled):active { transform: translateY(1px) scale(.985); transition-duration: var(--m-press); }
+@media (max-width: 639px) { .btn-row .btn, .link-row .btn { width: 100%; } }
+
+/* ---- choice tiles (layouts, templates): radio inputs, the checked one outlined */
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.choices--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.choice { position: relative; display: grid; gap: var(--s-2); padding: var(--s-3); min-height: 44px; border-radius: var(--r-md); cursor: pointer;
+          background: var(--bg); border: 1px solid var(--line); font-size: var(--t-small); font-weight: 500; transition: border-color var(--m-out) var(--ease); }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+.choice:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+.choice small { color: var(--muted); font-weight: 400; font-size: var(--t-label); line-height: 1.35; }
+@media (hover: hover) and (pointer: fine) { .choice:hover { border-color: var(--line-strong); transition-duration: var(--m-in); } }
+.glyph { height: 40px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.glyph i { display: block; border-radius: 2px; background: color-mix(in oklab, var(--ink) 30%, transparent); }
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 3px); }
+.seg label { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 var(--s-4); border-radius: var(--r-sm);
+             font-size: var(--t-small); font-weight: 500; color: var(--muted); cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--ink); color: var(--bg); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+
+/* ---- frame editor: the loaded frame with draggable boxes */
+.editor { position: relative; margin-top: var(--s-4); border-radius: var(--r-md); overflow: hidden; background: #111; aspect-ratio: 16 / 9; touch-action: none; user-select: none; }
+.editor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.editor .empty-frame { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9b96; font-size: var(--t-small); text-align: center; padding: var(--s-5); }
+.box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); cursor: grab; border-radius: 4px; }
+.box + .box { box-shadow: none; }
+.box:focus-visible { outline: 3px solid var(--p-action); outline-offset: 2px; }
+.box .tag { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; background: #fff; color: #111; font: 500 12px/1.4 var(--font-text); }
+.box[data-k="main"] { border-color: var(--p-action); } .box[data-k="main"] .tag { background: var(--p-action); }
+.box .handle { position: absolute; right: -9px; bottom: -9px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #111; cursor: nwse-resize; }
+.box[data-k="strip"] .handle { display: none; }
+.box[data-k="sel"] { border-style: dashed; }
+.editor[data-mode="custom"] { cursor: crosshair; }
+.times { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-size: var(--t-small); color: var(--muted); }
+.chip-btn { height: 36px; padding: 0 var(--s-3); border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+            font: 500 var(--t-label)/1 var(--font-mono); cursor: pointer; }
+.chip-btn[aria-pressed="true"] { border-color: var(--action); color: var(--ink); box-shadow: inset 0 0 0 1px var(--action); }
+.frame-note { margin: var(--s-3) 0 0; color: var(--muted); font-size: var(--t-small); }
+
+/* ---- template tiles: each shows its look on a dark tile */
+.tpl { display: grid; place-items: center; height: 64px; border-radius: var(--r-sm); background: #2b2f2a; overflow: hidden; }
+.tpl span { font: 800 15px/1 Arial, sans-serif; color: #fff; letter-spacing: .01em; }
+.tpl[data-t="classic"] span, .tpl[data-t="highlight"] span, .tpl[data-t="pop"] span, .tpl[data-t="bold"] span { -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-transform: uppercase; }
+.tpl[data-t="highlight"] b { color: var(--hl, #ffd23f); }
+.tpl[data-t="box"] span { background: rgba(16, 16, 16, .78); padding: 6px 9px; border-radius: 3px; font-weight: 700; }
+.tpl[data-t="pop"] span { font-size: 20px; }
+.tpl[data-t="minimal"] span { font-weight: 400; font-size: 13px; text-shadow: 0 1px 2px #000; }
+.tpl[data-t="bold"] span { font-size: 19px; color: var(--hl, #8fe388); text-shadow: 2px 3px 0 rgba(0,0,0,.6); }
+
+/* ---- the phone preview */
+.phone { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 9 / 16; border-radius: 28px; overflow: hidden;
+         background: #111; border: 1px solid var(--line-strong); box-shadow: 0 0 0 8px color-mix(in oklab, var(--ink) 6%, var(--bg)); }
+.phone .slot { position: absolute; left: 0; right: 0; overflow: hidden; }
+.phone .slot img { position: absolute; max-width: none; }
+.phone .blur { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(14px) brightness(.85); }
+.phone .seam { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.25); }
+.phone .placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: var(--s-5); color: #9a9b96; font-size: var(--t-small); }
+.cap { position: absolute; left: 6%; right: 6%; text-align: center; font-family: Arial, "Nirmala UI", sans-serif; font-weight: 800; color: #fff; line-height: 1.15;
+       -webkit-text-stroke: var(--stroke, 0) #000; paint-order: stroke fill; overflow-wrap: anywhere; pointer-events: none; }
+.cap b { color: var(--hl); }
+.cap.is-drag { pointer-events: auto; cursor: ns-resize; touch-action: none; }
+.cap.is-drag:hover span, .cap.is-drag.is-moving span { outline: 1px dashed rgba(255,255,255,.7); outline-offset: 4px; }
+.cap[data-t="box"] span { background: rgba(16,16,16,.78); padding: .1em .3em; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.cap[data-t="minimal"] { font-weight: 400; text-shadow: 0 1px 3px #000; }
+.cap[data-t="bold"] { color: var(--hl); text-shadow: .04em .06em 0 rgba(0,0,0,.6); }
+/* ---- watermark: the position grid and the mark on the phone */
+.wm-place { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+@media (max-width: 639px) { .wm-place { grid-template-columns: minmax(0, 1fr); } }
+.wm-sliders { display: grid; gap: var(--s-4); }
+.wm-grid { display: grid; grid-template-columns: repeat(3, 40px); gap: 3px; padding: 3px; width: max-content;
+           background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 3px); }
+.wm-grid label { position: relative; display: grid; place-items: center; height: 40px; border-radius: var(--r-sm); cursor: pointer; }
+.wm-grid label::after { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--line-strong); }
+.wm-grid input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wm-grid label:has(input:checked) { background: var(--ink); }
+.wm-grid label:has(input:checked)::after { background: var(--bg); }
+.wm-grid label:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .wm-grid label:hover::after { background: var(--ink); } .wm-grid label:has(input:checked):hover::after { background: var(--bg); } }
+[data-wm][hidden] { display: none; }
+.wm-mark { position: absolute; display: block; max-width: none; cursor: move; touch-action: none; user-select: none; -webkit-user-drag: none; }
+.wm-mark:hover, .wm-mark.is-moving { outline: 1px dashed rgba(255,255,255,.75); outline-offset: 3px; }
+.preview-meta { margin: var(--s-4) auto 0; max-width: 300px; color: var(--muted); font-size: var(--t-small); text-align: center; }
+/* desktop: the phone fills its four columns, the line under it starts on the column */
+@media (min-width: 1024px) {
+  .preview-col .phone { max-width: min(100%, calc((100vh - var(--nav) - 120px) * 9 / 16)); margin: 0; }
+  .preview-col .preview-meta { max-width: none; margin-left: 0; text-align: left; }
+}
+
+/* ---- progress, downloads, log */
+.progress { margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.steps { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.steps li { font: 500 var(--t-label)/1.3 var(--font-text); color: var(--muted); padding-top: var(--s-3); border-top: 2px solid var(--line); }
+.steps li[data-state="now"] { color: var(--ink); border-top-color: var(--action); }
+.steps li[data-state="done"] { color: var(--ink); border-top-color: var(--line-strong); }
+.meter { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.meter > span { display: block; height: 100%; width: 100%; background: var(--action); transform-origin: left; transform: scaleX(0); }
+/* one bar per clip while it renders */
+.renders { margin-top: var(--s-4); }
+.renders .dl__row[data-status="stopped"] .dl__sub b { color: var(--error); font-weight: 500; }
+/* step 05: the timestamps box */
+textarea.stamps { width: 100%; min-height: 168px; padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+                  background: var(--bg); color: var(--ink); font: 400 var(--t-small)/1.7 var(--font-mono); resize: vertical; }
+.check { display: flex; gap: var(--s-3); align-items: flex-start; margin-top: var(--s-4); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--action); flex: none; }
+.check small { display: block; color: var(--muted); font-size: var(--t-small); margin-top: 2px; }
+textarea.stamps:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 30%, transparent); }
+.btn-row--split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); }
+@media (max-width: 639px) { .btn-row--split { grid-template-columns: minmax(0, 1fr); } }
+/* clip cards: title choice, hashtags, copy */
+.title-pick { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 3px); }
+.title-pick label { flex: 1 1 auto; position: relative; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 var(--s-2); border-radius: var(--r-sm); white-space: nowrap;
+                    font-size: var(--t-label); font-weight: 500; color: var(--muted); cursor: pointer; }
+.title-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.title-pick label:has(input:checked) { background: var(--ink); color: var(--bg); }
+.title-pick label:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+.title-pick label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.tags { margin: 0; color: var(--muted); font: 400 var(--t-label)/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.card .btn + .btn { margin-top: 0; }
+.card-actions { margin-top: auto; display: grid; gap: var(--s-2); }
+.btn--danger { color: var(--error); }
+.btn--danger-solid { background: color-mix(in oklab, #d92d20 85%, black); color: #fff; }
+dialog.modal { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgb(0 0 0 / .45); }
+dialog.modal::backdrop { background: rgb(0 0 0 / .55); }
+.modal__body { padding: var(--s-5); }
+.modal__body h2 { margin: 0 0 var(--s-2); font: 600 var(--t-card)/1.35 var(--font-text); }
+.modal__body p { margin: 0; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.modal__name { margin-top: var(--s-3) !important; color: var(--ink) !important; font-weight: 500; }
+.modal__actions { display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-4) var(--s-5); border-top: 1px solid var(--line); }
+.btn--small { height: 36px; padding: 0 var(--s-3); font-size: var(--t-small); }
+/* ---- Publish window and upload status */
+dialog.modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.pubform { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
+.field textarea { width: 100%; min-height: 120px; padding: var(--s-2) var(--s-3); resize: vertical; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: 400 var(--t-small)/1.5 var(--font-text); }
+.field textarea:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 30%, transparent); }
+.acct { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
+  padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-small); }
+.acct input { width: 18px; height: 18px; accent-color: var(--action); margin: 0; }
+.acct b { font-weight: 500; }
+.acct span { display: block; color: var(--muted); font-size: var(--t-label); line-height: 1.45; overflow-wrap: anywhere; }
+.acct:has(input:disabled) b { opacity: .6; }
+.pub { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.pub li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding: var(--s-2); border-radius: var(--r-sm);
+  background: var(--bg); font: 400 var(--t-label)/1.45 var(--font-text); }
+.pub li b { font-weight: 600; }
+.pub li[data-status="error"] { color: var(--error); }
+.pub li[data-status="scheduled"] b, .pub li[data-status="published"] b { color: var(--action); }
+.pub li .note { flex-basis: 100%; color: var(--muted); }
+.pub li a, .pub li button { color: inherit; font: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+.group__actions { display: flex; align-items: center; gap: var(--s-3); }
+.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: var(--s-2) 0 var(--s-4); color: var(--muted); font: 400 var(--t-label)/1.5 var(--font-mono); }
+.status-row { display: flex; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-3); font-size: var(--t-small); }
+.log { margin: var(--s-4) 0 0; padding: var(--s-3) var(--s-4); background: var(--bg); border-radius: var(--r-sm);
+       font: 400 var(--t-label)/1.7 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 5.1em; }
+.dl { margin-top: var(--s-4); }
+.dl__head { display: flex; justify-content: space-between; gap: var(--s-3); font: 500 var(--t-small)/1.4 var(--font-text); margin-bottom: var(--s-2); }
+.dl__head .mono { color: var(--muted); }
+.dl__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.dl__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: baseline;
+           padding: var(--s-2) var(--s-3); background: var(--bg); border-radius: var(--r-sm); font-size: var(--t-small); }
+.dl__name { overflow-wrap: anywhere; }
+.dl__size { font: 400 var(--t-label)/1.4 var(--font-mono); text-align: right; white-space: nowrap; }
+.dl__sub { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--s-3); font: 400 var(--t-label)/1.4 var(--font-mono); color: var(--muted); }
+.dl__bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.dl__bar > span { display: block; height: 100%; background: var(--action); width: 0; transition: width 400ms var(--ease); }
+.dl__bar.is-open > span { width: 35%; animation: slide 1.4s var(--ease) infinite; }
+.dl__row[data-status="done"] .dl__sub b { color: var(--action); font-weight: 500; }
+.dl__row[data-status="error"] .dl__sub b { color: var(--error); font-weight: 500; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+/* ---- clip cards */
+.results { margin-top: var(--s-8); }
+.clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s-5); }
+@media (max-width: 639px) { .clips { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden;
+        display: grid; grid-template-columns: 44% minmax(0, 1fr); transition: transform 120ms var(--ease), border-color 120ms var(--ease); }
+@media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-2px); border-color: var(--line-strong); transition-duration: 180ms; } }
+.card video { display: block; width: 100%; aspect-ratio: 9 / 16; background: #111; object-fit: cover; }
+.card__body { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.card h3 { margin: 0; font: 500 var(--t-card)/1.3 var(--font-text); letter-spacing: -0.01em; }
+.card p { margin: 0; font-size: var(--t-body); line-height: 1.55; }
+.card .mono { color: var(--muted); }
+.card .btn { margin-top: auto; align-self: stretch; }
+.card--pending { border-style: dashed; display: flex; align-items: center; justify-content: center; min-height: 160px;
+                 color: var(--muted); font-size: var(--t-small); padding: var(--s-5); text-align: center; }
+
+/* ---- My clips */
+.group { padding: var(--s-5) 0 var(--s-6); border-top: 1px solid var(--line); }
+.group__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-4); }
+.group__head h3 { margin: 0; font: 500 var(--t-card)/1.35 var(--font-text); overflow-wrap: anywhere; }
+.group__meta { margin: var(--s-1) 0 0; color: var(--muted); font: 400 var(--t-label)/1.5 var(--font-mono); }
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-3); border-radius: 999px;
+        font: 500 var(--t-label)/1 var(--font-text); background: color-mix(in oklab, var(--ink) 8%, var(--bg)); white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.chip[data-status="running"]::before { background: var(--action); animation: pulse 1.2s ease-in-out infinite; }
+.chip[data-status="done"]::before { background: var(--action); }
+.chip[data-status="error"]::before, .chip[data-status="stopped"]::before { background: var(--error); }
+@keyframes pulse { 50% { opacity: .3; } }
+.empty { color: var(--muted); font-size: var(--t-small); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+
+/* ---- About */
+.about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); row-gap: var(--s-8); }
+.about-intro { grid-column: 1 / 8; }
+.about-intro h1 { max-width: 14ch; }
+.about-steps { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); }
+.about-steps li { border-top: 1px solid var(--line-strong); padding-top: var(--s-4); }
+.about-steps .mono { color: var(--muted); }
+.about-steps h3 { margin: var(--s-3) 0 var(--s-2); font: 500 var(--t-card)/1.3 var(--font-text); }
+.about-steps p, .about-cols p { margin: 0; color: var(--ink); max-width: 44ch; }
+.about-cols { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+.about-cols h2 { font: 500 var(--t-card)/1.3 var(--font-text); margin-bottom: var(--s-3); letter-spacing: -0.01em; }
+@media (max-width: 1023px) { .about-intro { grid-column: 1 / -1; } .about-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .about-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 639px) { .about-steps { grid-template-columns: minmax(0, 1fr); } }
+
+footer { border-top: 1px solid var(--line); padding: var(--s-5) 0; font-size: var(--t-small); color: var(--muted); }
+footer .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); row-gap: var(--s-2); }
+footer .wrap > :first-child { grid-column: 1 / 7; } footer .wrap > :last-child { grid-column: 7 / 13; }
+@media (max-width: 639px) { footer .wrap > * { grid-column: 1 / -1 !important; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.m-enter [data-enter] h1 { animation: rise 700ms var(--m-ease-enter) both; }
+  html.m-enter [data-enter] .enter-after { animation: fade-up 520ms var(--m-ease-enter) both; animation-delay: calc(350ms + var(--i, 0) * 60ms); }
+}
+@keyframes rise { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-up { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; } }
+</style>
+<script>document.documentElement.classList.add('m-enter')</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="brand" href="#create" aria-label="MyClipper, Create"><span class="mark" data-mark="arc" aria-hidden="true"></span><span class="name">MyClipper</span></a>
+    <nav aria-label="Main">
+      <ul class="menu">
+        <li><a href="#create" data-nav="create">Create</a></li>
+        <li><a href="#library" data-nav="library">My clips</a></li>
+        <li><a href="#about" data-nav="about">About</a></li>
+      </ul>
+    </nav>
+    <span class="mode" id="mode" role="status"><span class="lbl">Mode:</span> <b>checking</b></span>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+
+    <!-- ================================================================ Create -->
+    <div data-view="create">
+      <section class="create" data-enter aria-labelledby="create-h">
+        <div class="create-head">
+          <h1 id="create-h">Make vertical clips</h1>
+          <p class="lead enter-after" style="--i:0">Load a link, set the frame and the captions, and MyClipper cuts the best moments to sharp 9:16 clips.</p>
+        </div>
+
+        <form class="steps-col" id="form" novalidate>
+          <!-- 1 Link -->
+          <section class="step" aria-labelledby="s1-h">
+            <div class="step__head"><span class="mono">01</span><h2 id="s1-h">Link</h2></div>
+            <div class="link-row">
+              <div class="field">
+                <label for="url">Video link</label>
+                <input id="url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                       placeholder="https://www.youtube.com/watch?v=…" aria-describedby="url-err">
+              </div>
+              <button class="btn btn--secondary" id="load" type="button">Load video</button>
+            </div>
+            <span class="field__error" id="url-err" hidden></span>
+            <p class="form__status" id="load-line" role="status"></p>
+          </section>
+
+          <!-- 2 Frame -->
+          <section class="step" aria-labelledby="s2-h">
+            <div class="step__head"><span class="mono">02</span><h2 id="s2-h">Frame</h2><span class="hint" id="frame-hint">Load a video to place the frame</span></div>
+            <div class="choices" role="radiogroup" aria-label="Frame layout" id="layouts">
+              <label class="choice"><input type="radio" name="layout" value="center" checked>
+                <span class="glyph" aria-hidden="true"><i style="width:14px;height:26px;background:var(--action)"></i></span>Centre crop<small>Drag the strip</small></label>
+              <label class="choice"><input type="radio" name="layout" value="follow">
+                <span class="glyph" aria-hidden="true"><i style="width:14px;height:26px;background:var(--action)"></i><i style="width:6px;height:2px"></i></span>Follow speaker<small>Keeps the face in frame</small></label>
+              <label class="choice"><input type="radio" name="layout" value="fit">
+                <span class="glyph" aria-hidden="true"><i style="width:26px;height:16px;background:var(--action)"></i></span>Fit + blur<small>Whole frame</small></label>
+              <label class="choice"><input type="radio" name="layout" value="facecam_top">
+                <span class="glyph" aria-hidden="true" style="flex-direction:column"><i style="width:16px;height:9px;background:var(--action)"></i><i style="width:16px;height:16px"></i></span>Facecam top<small>Cam above, game below</small></label>
+              <label class="choice"><input type="radio" name="layout" value="facecam_bottom">
+                <span class="glyph" aria-hidden="true" style="flex-direction:column"><i style="width:16px;height:16px"></i><i style="width:16px;height:9px;background:var(--action)"></i></span>Facecam bottom<small>Game above, cam below</small></label>
+              <label class="choice"><input type="radio" name="layout" value="custom">
+                <span class="glyph" aria-hidden="true"><i style="width:24px;height:16px;background:transparent;border:2px dashed var(--action)"></i></span>Select area<small>Exactly the part you draw</small></label>
+            </div>
+            <div class="editor" id="editor">
+              <div class="empty-frame" id="editor-empty">Load a video to see a frame here</div>
+            </div>
+            <div class="times" id="times" hidden><span>Frame at</span></div>
+            <div id="split-field" hidden style="margin-top:var(--s-4)">
+              <div class="link-row">
+                <div class="field">
+                  <label for="split">Facecam height <span class="field__hint" id="split-val">35%</span></label>
+                  <input id="split" type="range" min="20" max="60" step="1" value="35">
+                </div>
+                <button class="btn btn--secondary" id="find-cam" type="button">Find facecam</button>
+              </div>
+            </div>
+            <div class="field" id="vpos-field" hidden style="margin-top:var(--s-4)">
+              <label for="vpos">Position in clip <span class="field__hint" id="vpos-val">75% down</span></label>
+              <input id="vpos" type="range" min="0" max="100" step="1" value="75" aria-describedby="vpos-hint">
+              <span class="field__hint" id="vpos-hint">0 is the top of the clip, 100 the bottom</span>
+            </div>
+            <p class="frame-note" id="frame-note">The white strip is what stays in the clip. Drag it, or use the arrow keys.</p>
+          </section>
+
+          <!-- 3 Subtitles -->
+          <section class="step" aria-labelledby="s3-h">
+            <div class="step__head"><span class="mono">03</span><h2 id="s3-h">Subtitles</h2></div>
+            <div class="row--2 row">
+              <div class="field">
+                <label for="sub-lang">Language</label>
+                <select id="sub-lang">
+                  <option value="auto">Same as the video</option>
+                  <option value="en">English</option>
+                  <option value="hi">Hindi (देवनागरी)</option>
+                  <option value="hinglish">Hinglish (Hindi in Roman letters)</option>
+                </select>
+              </div>
+              <div class="field">
+                <span>Position</span>
+                <div class="seg" role="radiogroup" aria-label="Caption position">
+                  <label><input type="radio" name="pos" value="top">Top</label>
+                  <label><input type="radio" name="pos" value="middle">Middle</label>
+                  <label><input type="radio" name="pos" value="bottom" checked>Bottom</label>
+                </div>
+              </div>
+            </div>
+            <div class="field" style="margin-top:var(--s-4)">
+              <label for="cap-height">Height <span class="field__hint" id="cap-height-val">80% down</span></label>
+              <input id="cap-height" type="range" min="8" max="92" step="1" value="80">
+            </div>
+            <p class="frame-note">Or drag the caption up and down in the phone preview.</p>
+            <p class="frame-note" id="lang-note"></p>
+            <div class="choices choices--3" role="radiogroup" aria-label="Caption template" id="templates" style="margin-top:var(--s-4)">
+              <label class="choice"><input type="radio" name="tpl" value="classic" checked><span class="tpl" data-t="classic" aria-hidden="true"><span>This is it</span></span>Classic</label>
+              <label class="choice"><input type="radio" name="tpl" value="highlight"><span class="tpl" data-t="highlight" aria-hidden="true"><span>This <b>is</b> it</span></span>Highlight</label>
+              <label class="choice"><input type="radio" name="tpl" value="box"><span class="tpl" data-t="box" aria-hidden="true"><span>This is it</span></span>Box</label>
+              <label class="choice"><input type="radio" name="tpl" value="pop"><span class="tpl" data-t="pop" aria-hidden="true"><span>Wow</span></span>Pop<small>One word at a time</small></label>
+              <label class="choice"><input type="radio" name="tpl" value="minimal"><span class="tpl" data-t="minimal" aria-hidden="true"><span>this is it</span></span>Minimal</label>
+              <label class="choice"><input type="radio" name="tpl" value="bold"><span class="tpl" data-t="bold" aria-hidden="true"><span>Big words</span></span>Bold colour</label>
+            </div>
+            <div class="row" style="margin-top:var(--s-4)">
+              <div class="field">
+                <label for="cap-words">Words at once</label>
+                <select id="cap-words"><option value="">Template default</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+              </div>
+              <div class="field">
+                <label for="cap-size">Size <span class="field__hint" id="cap-size-val">100%</span></label>
+                <input id="cap-size" type="range" min="70" max="130" step="5" value="100">
+              </div>
+              <div class="field">
+                <label for="cap-color">Accent colour</label>
+                <input id="cap-color" type="color" value="#ffd23f">
+              </div>
+            </div>
+          </section>
+
+          <!-- 4 Watermark -->
+          <section class="step" aria-labelledby="wm-h">
+            <div class="step__head"><span class="mono">04</span><h2 id="wm-h">Watermark</h2><span class="hint">Optional</span></div>
+            <div class="seg" role="radiogroup" aria-label="Watermark">
+              <label><input type="radio" name="wm" value="none" checked>None</label>
+              <label><input type="radio" name="wm" value="text">Text</label>
+              <label><input type="radio" name="wm" value="logo">Logo</label>
+            </div>
+            <div id="wm-opts" hidden>
+              <div class="row row--2" style="margin-top:var(--s-4)" data-wm="text">
+                <div class="field">
+                  <label for="wm-text">Text</label>
+                  <input id="wm-text" type="text" maxlength="60" placeholder="@yourchannel" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="wm-color">Colour</label>
+                  <input id="wm-color" type="color" value="#ffffff">
+                </div>
+              </div>
+              <div class="field" style="margin-top:var(--s-4)" data-wm="logo">
+                <label for="wm-file">Logo image <span class="field__hint">PNG with a transparent background looks best</span></label>
+                <input id="wm-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <span class="field__hint" id="wm-logo-note"></span>
+                <span class="field__error" id="wm-file-err" role="alert"></span>
+              </div>
+              <div class="wm-place" style="margin-top:var(--s-4)">
+                <div class="field">
+                  <span>Position</span>
+                  <div class="wm-grid" role="radiogroup" aria-label="Watermark position" id="wm-grid">
+                    <label title="Top left"><input type="radio" name="wmpos" value="0,0" aria-label="Top left"></label>
+                    <label title="Top centre"><input type="radio" name="wmpos" value="50,0" aria-label="Top centre"></label>
+                    <label title="Top right"><input type="radio" name="wmpos" value="100,0" aria-label="Top right"></label>
+                    <label title="Middle left"><input type="radio" name="wmpos" value="0,50" aria-label="Middle left"></label>
+                    <label title="Centre"><input type="radio" name="wmpos" value="50,50" aria-label="Centre"></label>
+                    <label title="Middle right"><input type="radio" name="wmpos" value="100,50" aria-label="Middle right"></label>
+                    <label title="Bottom left"><input type="radio" name="wmpos" value="0,100" aria-label="Bottom left"></label>
+                    <label title="Bottom centre"><input type="radio" name="wmpos" value="50,100" aria-label="Bottom centre"></label>
+                    <label title="Bottom right"><input type="radio" name="wmpos" value="100,100" aria-label="Bottom right"></label>
+                  </div>
+                </div>
+                <div class="wm-sliders">
+                  <div class="field">
+                    <label for="wm-size">Size <span class="field__hint" id="wm-size-val">16</span></label>
+                    <input id="wm-size" type="range" min="5" max="40" step="1" value="16">
+                  </div>
+                  <div class="field">
+                    <label for="wm-opacity">Opacity <span class="field__hint" id="wm-opacity-val">80%</span></label>
+                    <input id="wm-opacity" type="range" min="10" max="100" step="5" value="80">
+                  </div>
+                </div>
+              </div>
+              <p class="frame-note">Or drag the watermark anywhere in the phone preview. It stays on screen for the whole clip, under the captions.</p>
+            </div>
+          </section>
+
+          <!-- 5 Clips -->
+          <section class="step" aria-labelledby="s4-h">
+            <div class="step__head"><span class="mono">05</span><h2 id="s4-h">Clips</h2></div>
+            <div class="row">
+              <div class="field">
+                <label for="count">Clips</label>
+                <input id="count" type="number" inputmode="numeric" min="1" max="20" value="3" aria-describedby="count-err">
+                <span class="field__error" id="count-err" hidden></span>
+              </div>
+              <div class="field">
+                <label for="min">Shortest <span class="field__hint">seconds</span></label>
+                <input id="min" type="number" inputmode="numeric" min="5" max="180" value="25" aria-describedby="min-err">
+                <span class="field__error" id="min-err" hidden></span>
+              </div>
+              <div class="field">
+                <label for="max">Longest <span class="field__hint">seconds</span></label>
+                <input id="max" type="number" inputmode="numeric" min="5" max="180" value="60" aria-describedby="max-err">
+                <span class="field__error" id="max-err" hidden></span>
+              </div>
+            </div>
+            <div class="field" style="margin-top:var(--s-4)">
+              <span>Quality</span>
+              <div class="choices choices--3" role="radiogroup" aria-label="Quality">
+                <label class="choice"><input type="radio" name="quality" value="standard">Standard<small>720p source, fastest</small></label>
+                <label class="choice"><input type="radio" name="quality" value="high" checked>High<small>1080p source, about a minute a clip</small></label>
+                <label class="choice"><input type="radio" name="quality" value="best">Best<small>Up to 4K source, slowest</small></label>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="motion" checked>
+              <span>Watch the picture too<small>Scores motion and scene cuts as well as sound and words. Fetches a tiny low-res copy of the video, which adds a few minutes on long streams.</small></span></label>
+            <div class="btn-row--split" style="margin-top:var(--s-5)">
+              <button class="btn btn--primary btn--wide" id="go" type="submit">Make clips
+                <svg class="m-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+              </button>
+              <button class="btn btn--secondary btn--wide" id="stop" type="button" hidden>Stop</button>
+            </div>
+            <p class="form__status" id="status-line" role="status" style="margin-top:var(--s-3)"></p>
+          </section>
+
+          <!-- 5 Your timestamps -->
+          <section class="step" aria-labelledby="s5-h">
+            <div class="step__head"><span class="mono">06</span><h2 id="s5-h">Your timestamps</h2><span class="hint">Optional</span></div>
+            <div class="field">
+              <label for="stamps">Paste timestamps, one per line</label>
+              <textarea class="stamps" id="stamps" spellcheck="false" aria-describedby="stamps-hint stamps-err"
+                        placeholder="2:57 - Halloo 👋&#10;22:20 - Strip club 🪩&#10;1:11:54 - Dhoom Machaa Leyyy 🔥"></textarea>
+              <span class="field__hint" id="stamps-hint"></span>
+              <span class="field__error" id="stamps-err" hidden></span>
+            </div>
+            <div class="field" style="margin-top:var(--s-4)">
+              <label for="lead">Start earlier by <span class="field__hint" id="lead-val">5 s</span></label>
+              <input id="lead" type="range" min="0" max="15" step="1" value="5">
+            </div>
+            <div class="btn-row--split" style="margin-top:var(--s-4)">
+              <button class="btn btn--secondary btn--wide" id="go-ts" type="button">Create from timestamps</button>
+            </div>
+          </section>
+
+          <!-- progress -->
+          <section class="step" id="progress-card" hidden aria-label="Progress">
+            <div class="progress" id="progress" style="margin-top:0;padding-top:0;border-top:0">
+              <ol class="steps" id="steps">
+                <li data-step="Downloading">Download</li>
+                <li data-step="Transcribing">Transcribe</li>
+                <li data-step="Finding moments">Find moments</li>
+                <li data-step="Rendering">Render</li>
+              </ol>
+              <div class="meter" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><span id="fill"></span></div>
+              <div class="status-row"><span id="stage">Starting</span><span class="mono" id="pct">0%</span></div>
+              <div class="dl" id="dl" hidden>
+                <div class="dl__head"><span>Downloads</span><span class="mono" id="dl-total">0 MB</span></div>
+                <ul class="dl__list" id="dl-list"></ul>
+              </div>
+              <div class="renders" id="renders" hidden>
+                <div class="dl__head"><span>Clips</span><span class="mono" id="renders-total"></span></div>
+                <ul class="dl__list" id="renders-list"></ul>
+              </div>
+              <pre class="log" id="log" aria-live="off"></pre>
+            </div>
+          </section>
+        </form>
+
+        <aside class="preview-col" aria-label="Preview">
+          <div class="phone" id="phone"><div class="placeholder" id="phone-empty">Your clip's frame and captions show here</div></div>
+          <p class="preview-meta" id="preview-meta">Preview of the layout and caption style</p>
+        </aside>
+      </section>
+
+      <section class="results" id="results" hidden aria-labelledby="results-h">
+        <h2 id="results-h">Your clips</h2>
+        <p class="meta-line" id="source"></p>
+        <div class="clips" id="clips"></div>
+      </section>
+    </div>
+
+    <!-- ================================================================ My clips -->
+    <section data-view="library" hidden aria-labelledby="library-h">
+      <h1 id="library-h" style="font-size:var(--t-h2);line-height:1.1">My clips</h1>
+      <p class="meta-line" id="library-meta">Loading…</p>
+      <div class="lib-tools" id="library-tools" hidden></div>
+      <div id="library-list"></div>
+    </section>
+
+    <!-- ================================================================ About -->
+    <section data-view="about" hidden class="about" aria-labelledby="about-h">
+      <div class="about-intro">
+        <h1 id="about-h">Long videos in, vertical clips out</h1>
+        <p class="lead">Paste a link. MyClipper finds the best moments and cuts them to 9:16 with bold captions, all on this laptop. No uploads, no subscriptions.</p>
+      </div>
+      <ol class="about-steps">
+        <li><span class="mono">01</span><h3>Reads only what it needs</h3><p>The audio and captions come first, a few megabytes. The video is read later, only for the seconds each clip uses.</p></li>
+        <li><span class="mono">02</span><h3>Transcribes</h3><p>YouTube's own captions when they exist, or Whisper on this laptop, with a larger model for Hindi speech.</p></li>
+        <li><span class="mono">03</span><h3>Picks the moments</h3><p>An AI key reads the transcript for funny, surprising or useful parts. Without a key, MyClipper scores sound, key words, turn words (but, why, lekin), motion and scene cuts, and keeps the picks varied.</p></li>
+        <li><span class="mono">04</span><h3>Renders sharp clips</h3><p>1080×1920 from up to a 4K source, encoded once, with your frame layout and caption style burned in.</p></li>
+      </ol>
+      <div class="about-cols">
+        <div><h2>Modes</h2><p>Local scoring works with no setup at all. Add a free Groq or Gemini key to the .env file, or run Ollama, for smarter picks and Hindi translation.</p></div>
+        <div><h2>Privacy</h2><p>The app runs on 127.0.0.1 and keeps every clip in the jobs folder. With an AI key, only the transcript text is sent to that service.</p></div>
+        <div><h2>Fair use</h2><p>Clip only videos you made or have the right to use, and credit the creator when you post.</p></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog class="modal" id="modal" aria-labelledby="modal-h">
+  <div class="modal__body"><h2 id="modal-h"></h2><p class="modal__name" id="modal-name"></p><p id="modal-text"></p></div>
+  <div class="modal__actions">
+    <button class="btn btn--secondary btn--small" type="button" id="modal-cancel">Cancel</button>
+    <button class="btn btn--danger-solid btn--small" type="button" id="modal-ok">Delete</button>
+  </div>
+</dialog>
+<dialog class="modal modal--wide" id="pub" aria-labelledby="pub-h">
+  <form method="dialog" id="pub-form">
+    <div class="modal__body">
+      <h2 id="pub-h">Publish clip</h2>
+      <p id="pub-sub">The clip uploads now. With a time set, YouTube and Facebook make it public at that time, even if this PC is off. Instagram needs MyClipper open at that time.</p>
+      <div class="pubform">
+        <div class="acct" id="acct-youtube">
+          <input type="checkbox" id="pub-yt" aria-describedby="acct-yt-text">
+          <label for="pub-yt"><b>YouTube Shorts</b><span id="acct-yt-text">Checking…</span></label>
+          <span id="acct-yt-btn"></span>
+        </div>
+        <div class="acct" id="acct-facebook">
+          <input type="checkbox" id="pub-fb" aria-describedby="acct-fb-text">
+          <label for="pub-fb"><b>Facebook Reels</b><span id="acct-fb-text">Checking…</span></label>
+          <span></span>
+        </div>
+        <div class="acct" id="acct-instagram">
+          <input type="checkbox" id="pub-ig" aria-describedby="acct-ig-text">
+          <label for="pub-ig"><b>Instagram Reels</b><span id="acct-ig-text">Checking…</span></label>
+          <span></span>
+        </div>
+        <label class="field">Title <span class="field__hint">Up to 100 characters</span>
+          <input id="pub-title" maxlength="100" required>
+        </label>
+        <label class="field">Description <span class="field__hint">Hashtags here show on both sites</span>
+          <textarea id="pub-desc" maxlength="4900"></textarea>
+        </label>
+        <div class="field" role="radiogroup" aria-label="When">When
+          <div class="seg">
+            <label><input type="radio" name="pub-when" value="later" checked>Schedule</label>
+            <label><input type="radio" name="pub-when" value="now">Now</label>
+          </div>
+        </div>
+        <label class="field" id="pub-time-field">Date and time <span class="field__hint" id="pub-tz"></span>
+          <input type="datetime-local" id="pub-time">
+        </label>
+        <p class="field__hint" id="pub-ig-hint" hidden>Instagram cannot schedule posts, so MyClipper posts the reel itself at this time: keep MyClipper open then. If it is closed, the reel goes out as soon as you open MyClipper again.</p>
+        <p class="form__status is-error" id="pub-err" hidden></p>
+      </div>
+    </div>
+    <div class="modal__actions">
+      <button class="btn btn--secondary btn--small" type="button" id="pub-cancel">Cancel</button>
+      <button class="btn btn--primary btn--small" type="submit" id="pub-ok">Publish</button>
+    </div>
+  </form>
+</dialog>
+<footer>
+  <div class="wrap">
+    <span>MyClipper runs on 127.0.0.1 and keeps clips in the jobs folder.</span>
+    <span>Clip only videos you have the right to use.</span>
+  </div>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// Every server string goes in through textContent or attributes, never as HTML.
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+  }
+  for (const c of children) node.append(c);  // a node, or a string added as plain text (never parsed as HTML)
+  return node;
+}
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const mb = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : (b / 1048576).toFixed(1) + " MB");
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const radio = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
+const store = { get(k, d) { try { const v = localStorage.getItem("mc-" + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+                set(k, v) { try { localStorage.setItem("mc-" + k, JSON.stringify(v)); } catch (_) {} } };
+setTimeout(() => document.documentElement.classList.remove("m-enter"), 1600);
+
+// ---------------------------------------------------------------- views
+function showView() {
+  const name = (location.hash.match(/^#(create|library|about)$/) || [])[1] || "create";
+  for (const v of document.querySelectorAll("[data-view]")) v.hidden = v.dataset.view !== name;
+  for (const a of document.querySelectorAll("[data-nav]")) {
+    if (a.dataset.nav === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  if (name === "library") loadLibrary();
+}
+window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
+
+let aiMode = false;
+fetch("/api/mode").then(r => r.json()).then(d => showMode(d.mode)).catch(() => showMode("Local scoring"));
+function showMode(mode) {
+  const m = $("mode");
+  m.replaceChildren(el("span", { class: "lbl", text: "Mode:" }), " ", el("b", { text: mode }));
+  aiMode = mode.startsWith("AI");
+  m.dataset.ai = aiMode ? "1" : "0";
+  langNote();
+}
+
+// ---------------------------------------------------------------- state
+const state = {
+  video: null,                   // loaded details
+  frame: null,                   // { src, w, h } of the shown frame
+  t: 0,
+  strip: store.get("strip", 0.5),
+  cam: store.get("cam", { x: 0.7, y: 0.0, w: 0.3, h: 0.3 }),
+  main: store.get("main", null),
+  split: store.get("split", 0.35),
+  sel: store.get("sel", { x: 0.25, y: 0.1, w: 0.5, h: 0.8 }),
+  vpos: store.get("vpos", 0.75),
+};
+function restoreChoices() {
+  const pick = (name, v) => { const i = document.querySelector(`input[name="${name}"][value="${v}"]`); if (i) i.checked = true; };
+  pick("layout", store.get("layout", "center"));
+  pick("tpl", store.get("tpl", "classic"));
+  pick("pos", store.get("pos", "bottom"));
+  $("cap-height").value = store.get("capH", CAP_PRESETS[radio("pos")] || 80);
+  syncHeight();
+  pick("quality", store.get("quality", "high"));
+  $("sub-lang").value = store.get("lang", "auto");
+  $("cap-words").value = store.get("words", "");
+  $("cap-size").value = store.get("size", 100);
+  $("cap-color").value = store.get("color", "#ffd23f");
+  $("split").value = Math.round(state.split * 100);
+  $("vpos").value = Math.round(state.vpos * 100);
+}
+
+// slot aspects (width / height in output pixels) for the facecam layouts
+const camSlot = () => [1080, Math.round(1920 * state.split)];
+const mainSlot = () => [1080, 1920 - Math.round(1920 * state.split)];
+// a region's height as a fraction of the frame, for a width fraction and a slot shape
+function lockH(wFrac, slot) {
+  const fw = state.frame ? state.frame.w : 16, fh = state.frame ? state.frame.h : 9;
+  return wFrac * fw / fh * slot[1] / slot[0];
+}
+function fitBox(b, slot) {
+  let w = clamp(b.w, 0.05, 1), h = lockH(w, slot);
+  if (h > 1) { w = w / h; h = 1; }
+  return { x: clamp(b.x, 0, 1 - w), y: clamp(b.y, 0, 1 - h), w, h };
+}
+// a free box (any shape), kept inside the frame and at least 5% big
+function freeBox(b) {
+  const w = clamp(b.w, 0.05, 1), h = clamp(b.h, 0.05, 1);
+  return { x: clamp(b.x, 0, 1 - w), y: clamp(b.y, 0, 1 - h), w, h };
+}
+function ensureMain() {
+  if (!state.main) {
+    const h = 1, w = Math.min(1, h / lockH(1, mainSlot()));
+    state.main = { x: (1 - w) / 2, y: 0, w, h };
+  }
+}
+function stripW() {
+  const fw = state.frame ? state.frame.w : 16, fh = state.frame ? state.frame.h : 9;
+  return Math.min(1, (fh * 9 / 16) / fw);
+}
+
+function layoutPayload() {
+  const mode = radio("layout");
+  if (mode === "center") return { mode, x: state.strip };
+  if (mode === "custom") return { mode, box: { ...state.sel }, pos: state.vpos };
+  if (mode.startsWith("facecam")) {
+    ensureMain();
+    return { mode, cam: fitBox(state.cam, camSlot()), main: fitBox(state.main, mainSlot()), split: state.split };
+  }
+  return { mode };
+}
+// caption height: the middle of the caption, in % of the video height from the top
+const CAP_PRESETS = { top: 15, middle: 50, bottom: 80 };
+function syncHeight() {
+  const h = Number($("cap-height").value);
+  $("cap-height-val").textContent = `${h}% down`;
+  for (const i of document.querySelectorAll('input[name="pos"]')) i.checked = CAP_PRESETS[i.value] === h;
+}
+function setHeight(h, save = true) {
+  $("cap-height").value = Math.round(Math.min(92, Math.max(8, h)));
+  syncHeight();
+  if (save) store.set("capH", Number($("cap-height").value));
+}
+function stylePayload() {
+  const preset = Object.keys(CAP_PRESETS).find((k) => CAP_PRESETS[k] === Number($("cap-height").value)) || "bottom";
+  const s = { template: radio("tpl"), position: preset, height: Number($("cap-height").value), size: Number($("cap-size").value), color: $("cap-color").value };
+  if ($("cap-words").value) s.words = Number($("cap-words").value);
+  return s;
+}
+
+// ---------------------------------------------------------------- 1 Load
+$("load").addEventListener("click", loadVideo);
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadVideo(); } });
+async function loadVideo() {
+  const url = $("url").value.trim(), line = $("load-line");
+  if (!/^https?:\/\/\S+$/i.test(url)) { fieldError("url", "Paste a link that starts with http:// or https://"); $("url").focus(); return; }
+  fieldError("url", "");
+  $("load").disabled = true;
+  line.classList.remove("is-error");
+  line.textContent = "Reading the video…";
+  try {
+    const r = await fetch("/api/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Could not read that link");
+    state.video = { ...d, url };
+    line.textContent = `${d.title} · ${fmt(d.duration || 0)}` + (d.uploader ? ` · ${d.uploader}` : "");
+    langNote();
+    buildTimes();
+    if (d.thumbnail) showFrame(d.thumbnail, true);
+    if (d.frames) loadFrame(Math.round((d.duration || 0) * 0.25));
+    else $("frame-hint").textContent = "This site shows a thumbnail only";
+  } catch (e) {
+    line.classList.add("is-error");
+    line.textContent = e.message;
+  } finally {
+    $("load").disabled = false;
+  }
+}
+function buildTimes() {
+  const box = $("times"), d = state.video.duration || 0;
+  box.replaceChildren(el("span", { text: "Frame at" }));
+  for (const p of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+    const t = Math.round(d * p);
+    const b = el("button", { type: "button", class: "chip-btn", "aria-pressed": "false", text: fmt(t) });
+    b.addEventListener("click", () => loadFrame(t));
+    b.dataset.t = t;
+    box.appendChild(b);
+  }
+  box.hidden = !state.video.frames;
+}
+function loadFrame(t) {
+  state.t = t;
+  for (const b of $("times").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.t) === t));
+  $("frame-hint").textContent = `Loading the frame at ${fmt(t)}…`;
+  const src = `/api/frame?url=${encodeURIComponent(state.video.url)}&t=${t}`;
+  const img = new Image();
+  img.onload = () => { showFrame(src, false, img.naturalWidth, img.naturalHeight); $("frame-hint").textContent = `Frame at ${fmt(t)}`; };
+  img.onerror = () => { $("frame-hint").textContent = "Could not read that frame; try another time"; };
+  img.src = src;
+}
+function showFrame(src, isThumb, w, h) {
+  if (isThumb && state.frame && !state.frame.thumb) return;
+  state.frame = { src, w: w || state.video.width || 16, h: h || state.video.height || 9, thumb: isThumb };
+  const ed = $("editor");
+  ed.style.aspectRatio = `${state.frame.w} / ${state.frame.h}`;
+  $("editor-empty").hidden = true;
+  let img = ed.querySelector("img");
+  if (!img) { img = el("img", { alt: "" }); ed.prepend(img); }
+  img.src = src;
+  drawEditor();
+}
+
+// ---------------------------------------------------------------- 2 Frame editor
+let drag = null;
+function drawEditor() {
+  const ed = $("editor"), mode = radio("layout");
+  for (const b of ed.querySelectorAll(".box")) b.remove();
+  $("split-field").hidden = !mode.startsWith("facecam");
+  $("vpos-field").hidden = mode !== "custom";
+  $("editor").dataset.mode = mode;
+  const notes = {
+    center: "The white strip is what stays in the clip. Drag it, or select it and use the arrow keys.",
+    follow: "MyClipper finds the speaker's face in every clip and pans smoothly to keep it in frame.",
+    fit: "The whole frame stays visible, with a blurred copy of the video filling the rest.",
+    custom: "Drag on the frame to draw the area to keep, or move the box and resize it from its corner. Exactly that area is shown, nothing cut.",
+    facecam_top: "Drag the boxes over the facecam and the main area. The corner handle resizes; arrow keys move, Shift + arrows resize.",
+  };
+  $("frame-note").textContent = notes[mode] || notes.facecam_top;
+  if (state.frame) {
+    if (mode === "center") addBox("strip", { x: clamp(state.strip - stripW() / 2, 0, 1 - stripW()), y: 0, w: stripW(), h: 1 }, "Clip");
+    if (mode === "custom") addBox("sel", state.sel, "Selection");
+    if (mode.startsWith("facecam")) {
+      ensureMain();
+      state.cam = fitBox(state.cam, camSlot());
+      state.main = fitBox(state.main, mainSlot());
+      addBox("main", state.main, "Main");
+      addBox("cam", state.cam, "Facecam");
+    }
+  }
+  drawPreview();
+}
+function addBox(k, b, label) {
+  const box = el("div", { class: "box", "data-k": k, tabindex: "0", role: "slider",
+    "aria-label": `${label} area: drag to move` + (k === "strip" ? "" : ", corner to resize"),
+    "aria-valuetext": `${Math.round(b.x * 100)}% from the left, ${Math.round(b.y * 100)}% from the top` },
+    [el("span", { class: "tag", text: label }), el("span", { class: "handle", "aria-hidden": "true" })]);
+  place(box, b);
+  box.addEventListener("pointerdown", (e) => startDrag(e, k, e.target.classList.contains("handle")));
+  box.addEventListener("keydown", (e) => keyMove(e, k));
+  $("editor").appendChild(box);
+}
+function place(box, b) {
+  Object.assign(box.style, { left: b.x * 100 + "%", top: b.y * 100 + "%", width: b.w * 100 + "%", height: b.h * 100 + "%" });
+}
+function current(k) {
+  if (k === "strip") return { x: clamp(state.strip - stripW() / 2, 0, 1 - stripW()), y: 0, w: stripW(), h: 1 };
+  return { ...state[k] };
+}
+function apply(k, b) {
+  if (k === "strip") state.strip = b.x + b.w / 2;
+  else if (k === "sel") state.sel = freeBox(b);
+  else state[k] = fitBox(b, k === "cam" ? camSlot() : mainSlot());
+  const box = $("editor").querySelector(`.box[data-k="${k}"]`);
+  if (box) place(box, current(k));
+  drawPreview();
+}
+function startDrag(e, k, resize) {
+  e.preventDefault();
+  const r = $("editor").getBoundingClientRect();
+  drag = { k, resize, r, x0: e.clientX, y0: e.clientY, b: current(k) };
+  e.currentTarget.setPointerCapture(e.pointerId);
+  e.currentTarget.style.cursor = "grabbing";
+}
+document.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.x0) / drag.r.width, dy = (e.clientY - drag.y0) / drag.r.height, b = { ...drag.b };
+  if (drag.draw) {  // drawing a new selection from the press point
+    b.x = Math.min(drag.fx, drag.fx + dx); b.y = Math.min(drag.fy, drag.fy + dy);
+    b.w = Math.abs(dx); b.h = Math.abs(dy);
+    if (b.w < 0.02 || b.h < 0.02) return;
+  } else if (drag.resize) { b.w = clamp(b.w + dx, 0.05, 1 - b.x); if (drag.k === "sel") b.h = clamp(b.h + dy, 0.05, 1 - b.y); }
+  else { b.x = clamp(b.x + dx, 0, 1 - b.w); if (drag.k !== "strip") b.y = clamp(b.y + dy, 0, 1 - b.h); }
+  apply(drag.k, b);
+});
+document.addEventListener("pointerup", () => {
+  if (!drag) return;
+  const box = $("editor").querySelector(`.box[data-k="${drag.k}"]`);
+  if (box) box.style.cursor = "";
+  drag = null;
+  saveFrame();
+});
+function keyMove(e, k) {
+  const step = 0.01, b = current(k);
+  const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+  if (!moves[e.key]) return;
+  e.preventDefault();
+  const [dx, dy] = moves[e.key];
+  if (e.shiftKey && k === "sel") { b.w = clamp(b.w + dx, 0.05, 1 - b.x); b.h = clamp(b.h + dy, 0.05, 1 - b.y); }
+  else if (e.shiftKey && k !== "strip") b.w = clamp(b.w + (dx || -dy), 0.05, 1 - b.x);
+  else { b.x = clamp(b.x + dx, 0, 1 - b.w); if (k !== "strip") b.y = clamp(b.y + dy, 0, 1 - b.h); }
+  apply(k, b);
+  saveFrame();
+}
+function saveFrame() {
+  store.set("strip", state.strip); store.set("cam", state.cam); store.set("main", state.main);
+  store.set("split", state.split); store.set("sel", state.sel); store.set("vpos", state.vpos);
+}
+// Select area: press on the frame outside the box and drag to draw a new one
+$("editor").addEventListener("pointerdown", (e) => {
+  if (radio("layout") !== "custom" || !state.frame || e.target.closest(".box")) return;
+  e.preventDefault();
+  const r = $("editor").getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  drag = { k: "sel", draw: true, r, x0: e.clientX, y0: e.clientY, fx, fy, b: { ...state.sel } };
+  $("editor").setPointerCapture(e.pointerId);
+});
+$("vpos").addEventListener("input", () => {
+  state.vpos = Number($("vpos").value) / 100;
+  $("vpos-val").textContent = $("vpos").value + "% down";
+  drawPreview();
+  saveFrame();
+});
+$("split").addEventListener("input", () => {
+  state.split = Number($("split").value) / 100;
+  $("split-val").textContent = $("split").value + "%";
+  drawEditor();
+  saveFrame();
+});
+for (const i of document.querySelectorAll('input[name="layout"]')) i.addEventListener("change", () => { store.set("layout", radio("layout")); drawEditor(); });
+
+// Find facecam: the server finds the face nearest an edge of the frame; the box takes in head and shoulders.
+$("find-cam").addEventListener("click", async () => {
+  const note = $("frame-note");
+  if (!state.video || !state.frame || state.frame.thumb) { note.textContent = "Load a video first, then Find facecam."; return; }
+  $("find-cam").disabled = true;
+  note.textContent = "Looking for the facecam…";
+  try {
+    const r = await fetch(`/api/facecam?url=${encodeURIComponent(state.video.url)}&t=${state.t}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "No face found");
+    const w = clamp(d.fw * 4.2, 0.1, 0.6), h = lockH(w, camSlot());
+    apply("cam", { x: d.cx - w / 2, y: d.cy - h * 0.42, w, h });
+    // slide the Main box sideways off the facecam, so the streamer does not show twice
+    ensureMain();
+    const c = state.cam, m = { ...state.main };
+    const overlaps = m.x < c.x + c.w && c.x < m.x + m.w && m.y < c.y + c.h && c.y < m.y + m.h;
+    let moved = false;
+    if (overlaps) {
+      const x = c.x + c.w / 2 < 0.5 ? c.x + c.w : c.x - m.w;
+      if (x >= 0 && x + m.w <= 1) { m.x = x; apply("main", m); moved = true; }
+    }
+    drawEditor();
+    saveFrame();
+    note.textContent = overlaps && !moved ? "Facecam found. The Main box still covers it: drag Main or make it smaller."
+                                          : "Facecam found. Adjust either box if needed.";
+  } catch (e) {
+    note.textContent = e.message;
+  } finally {
+    $("find-cam").disabled = false;
+  }
+});
+
+// ---------------------------------------------------------------- the phone preview
+function slotImg(slot, top, height, region) {
+  // show `region` (fractions of the frame) filling a slot `height` px tall at `top`
+  const phone = $("phone"), W = phone.clientWidth, s = el("div", { class: "slot" });
+  s.style.top = top + "px"; s.style.height = height + "px";
+  const img = el("img", { src: state.frame.src, alt: "" });
+  const scale = Math.max(W / (region.w * state.frame.w), height / (region.h * state.frame.h));
+  const iw = state.frame.w * scale, ih = state.frame.h * scale;
+  const cx = (region.x + region.w / 2) * iw, cy = (region.y + region.h / 2) * ih;
+  Object.assign(img.style, { width: iw + "px", height: ih + "px", left: (W / 2 - cx) + "px", top: (height / 2 - cy) + "px" });
+  s.appendChild(img);
+  return s;
+}
+function drawPreview() {
+  const phone = $("phone"), mode = radio("layout");
+  for (const n of [...phone.children]) if (n.id !== "phone-empty") n.remove();
+  $("phone-empty").hidden = !!state.frame;
+  const W = phone.clientWidth, H = phone.clientHeight;
+  if (state.frame && W) {
+    if (mode === "fit") {
+      const bg = el("div", { class: "blur" }); bg.style.backgroundImage = `url("${state.frame.src}")`;
+      const h = Math.min(H, W * state.frame.h / state.frame.w);
+      phone.append(bg, slotImg(null, (H - h) / 2, h, { x: 0, y: 0, w: 1, h: 1 }));
+    } else if (mode === "custom") {
+      const r = state.sel, bg = el("div", { class: "blur" });
+      const ar = (r.w * state.frame.w) / (r.h * state.frame.h);  // the selection's own shape
+      let w = W, h = W / ar;
+      if (h > H) { h = H; w = H * ar; }
+      bg.append(slotImg(null, 0, H, r));
+      bg.style.backgroundImage = "none";
+      const fg = slotImg(null, (H - h) * state.vpos, h, r);
+      fg.style.left = (W - w) / 2 + "px"; fg.style.width = w + "px";
+      phone.append(bg, fg);
+    } else if (mode.startsWith("facecam")) {
+      ensureMain();
+      const top = Math.round(H * state.split), camTop = mode === "facecam_top";
+      phone.append(slotImg(null, camTop ? 0 : H - top, top, state.cam), slotImg(null, camTop ? top : 0, H - top, state.main));
+      const seam = el("div", { class: "seam" }); seam.style.top = (camTop ? top : H - top) + "px"; phone.append(seam);
+    } else {
+      const x = mode === "center" ? state.strip : 0.5;
+      phone.append(slotImg(null, 0, H, { x: clamp(x - stripW() / 2, 0, 1 - stripW()), y: 0, w: stripW(), h: 1 }));
+    }
+  }
+  if (W) {
+    phone.append(captionPreview(W, H));
+    const mark = markPreview(W, H);  // after the caption, so it can always be grabbed
+    if (mark) phone.append(mark);
+  }
+  const q = { standard: "Standard quality", high: "High quality", best: "Best quality" }[radio("quality")];
+  const names = { center: "Centre crop", follow: "Follow speaker", fit: "Fit + blur", facecam_top: "Facecam top", facecam_bottom: "Facecam bottom", custom: "Selected area" };
+  $("preview-meta").textContent = `${names[mode]} · ${radio("tpl")} captions · ${q}`;
+}
+const TPL = { classic: [88, 6, 3, true], highlight: [86, 6, 3, true], box: [70, 0, 4, false], pop: [104, 8, 1, true], minimal: [62, 0, 4, false], bold: [112, 9, 2, true] };
+function captionPreview(W, H) {
+  const t = radio("tpl"), [size, stroke, n, upper] = TPL[t], k = H / 1920;
+  const hindi = $("sub-lang").value === "hi";
+  const samples = { hi: "यह देखिए कैप्शन कैसे दिखते हैं", hinglish: "yeh dekhiye caption kaise dikhte hain" };
+  const words = (samples[$("sub-lang").value] || "this is how your captions look").split(" ");
+  const count = Number($("cap-words").value) || n;
+  const shown = words.slice(0, count);
+  const cap = el("div", { class: "cap", "data-t": t });
+  cap.style.fontSize = size * Number($("cap-size").value) / 100 * k + "px";
+  cap.style.setProperty("--stroke", stroke * k * 1.6 + "px");
+  cap.style.setProperty("--hl", $("cap-color").value);
+  cap.style.top = $("cap-height").value + "%";
+  cap.style.transform = "translateY(-50%)";
+  cap.classList.add("is-drag");
+  cap.title = "Drag up or down";
+  cap.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    cap.setPointerCapture(e.pointerId);
+    cap.classList.add("is-moving");
+    const box = $("phone").getBoundingClientRect();
+    const move = (ev) => {
+      setHeight((ev.clientY - box.top) / box.height * 100, false);
+      cap.style.top = $("cap-height").value + "%";
+    };
+    const up = () => {
+      cap.removeEventListener("pointermove", move);
+      cap.classList.remove("is-moving");
+      store.set("capH", Number($("cap-height").value));
+    };
+    cap.addEventListener("pointermove", move);
+    cap.addEventListener("pointerup", up, { once: true });
+    cap.addEventListener("pointercancel", up, { once: true });
+  });
+  const span = el("span");
+  shown.forEach((w, i) => {
+    const text = upper && !hindi ? w.toUpperCase() : w;
+    span.append(t === "highlight" && i === Math.min(1, shown.length - 1) ? el("b", { text }) : text, i < shown.length - 1 ? " " : "");
+  });
+  cap.append(span);
+  return cap;
+}
+window.addEventListener("resize", drawPreview);
+for (const i of document.querySelectorAll('input[name="pos"]')) i.addEventListener("change", () => { setHeight(CAP_PRESETS[i.value]); drawPreview(); });
+$("cap-height").addEventListener("input", () => { setHeight(Number($("cap-height").value)); drawPreview(); });
+for (const n of ["tpl", "pos", "quality"]) {
+  for (const i of document.querySelectorAll(`input[name="${n}"]`)) i.addEventListener("change", () => { store.set(n, radio(n)); drawPreview(); });
+}
+$("cap-size").addEventListener("input", () => { $("cap-size-val").textContent = $("cap-size").value + "%"; store.set("size", Number($("cap-size").value)); drawPreview(); });
+$("cap-color").addEventListener("input", () => { store.set("color", $("cap-color").value); drawPreview(); for (const t of document.querySelectorAll(".tpl")) t.style.setProperty("--hl", $("cap-color").value); });
+$("cap-words").addEventListener("change", () => { store.set("words", $("cap-words").value); drawPreview(); });
+$("sub-lang").addEventListener("change", () => { store.set("lang", $("sub-lang").value); langNote(); drawPreview(); });
+
+// ---------------------------------------------------------------- 4 Watermark
+// The mark is always a PNG laid over the clip by FFmpeg: an uploaded logo, or the text drawn here on a canvas
+// at its final size (1080 px wide video), so the phone preview shows exactly what the clip gets.
+// x / y: 0 puts it against the margin on the left / top, 100 on the right / bottom (captions.py, same rule).
+const WM_MARGIN = 0.04;
+const wm = Object.assign({ kind: "none", text: "", color: "#ffffff", logo: "", x: 100, y: 0, size: 16, opacity: 80 }, store.get("wm", {}));
+const saveWm = () => store.set("wm", wm);
+function textCanvas() {
+  const px = wm.size * 3, font = `bold ${px}px Arial, "Nirmala UI", sans-serif`, pad = Math.ceil(px * 0.25);
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = font;
+  c.width = Math.max(1, Math.ceil(g.measureText(wm.text.trim()).width) + 2 * pad);
+  c.height = Math.ceil(px * 1.3) + 2 * pad;
+  g.font = font; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = px * 0.12; g.shadowOffsetY = px * 0.04;
+  g.lineWidth = Math.max(2, px * 0.12); g.strokeStyle = "rgba(0,0,0,.85)";
+  g.strokeText(wm.text.trim(), pad, c.height / 2);
+  g.shadowColor = "transparent";
+  g.fillStyle = wm.color;
+  g.fillText(wm.text.trim(), pad, c.height / 2);
+  return c;
+}
+let textSrc = "", textKey = "";
+function markSrc() {
+  if (wm.kind === "logo") return wm.logo ? `/api/logo/${wm.logo}` : "";
+  if (wm.kind !== "text" || !wm.text.trim()) return "";
+  const key = [wm.text.trim(), wm.color, wm.size].join("|");
+  if (key !== textKey) { textKey = key; textSrc = textCanvas().toDataURL("image/png"); }
+  return textSrc;
+}
+function markPreview(W, H) {
+  const src = markSrc();
+  if (!src) return null;
+  const k = W / 1080, mx = W * WM_MARGIN, my = H * WM_MARGIN;
+  const img = el("img", { class: "wm-mark", src, alt: "Watermark", draggable: "false", title: "Drag to place" });
+  img.style.opacity = wm.opacity / 100;
+  img.style.visibility = "hidden";
+  const place = () => {
+    img.style.left = Math.max(0, mx + wm.x / 100 * (W - 2 * mx - img.offsetWidth)) + "px";
+    img.style.top = Math.max(0, my + wm.y / 100 * (H - 2 * my - img.offsetHeight)) + "px";
+  };
+  img.addEventListener("load", () => {
+    img.style.width = (wm.kind === "logo" ? 1080 * wm.size / 100 : img.naturalWidth) * k + "px";
+    place();
+    img.style.visibility = "";
+  });
+  img.addEventListener("error", () => img.remove());
+  img.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    img.setPointerCapture(e.pointerId);
+    img.classList.add("is-moving");
+    const sx = e.clientX, sy = e.clientY, l0 = img.offsetLeft, t0 = img.offsetTop;
+    const roomX = W - 2 * mx - img.offsetWidth, roomY = H - 2 * my - img.offsetHeight;
+    const move = (ev) => {
+      wm.x = roomX > 0 ? Math.round(clamp((l0 + ev.clientX - sx - mx) / roomX, 0, 1) * 100) : 50;
+      wm.y = roomY > 0 ? Math.round(clamp((t0 + ev.clientY - sy - my) / roomY, 0, 1) * 100) : 50;
+      place();
+      syncWmGrid();
+    };
+    const up = () => { img.removeEventListener("pointermove", move); img.classList.remove("is-moving"); saveWm(); };
+    img.addEventListener("pointermove", move);
+    img.addEventListener("pointerup", up, { once: true });
+    img.addEventListener("pointercancel", up, { once: true });
+  });
+  return img;
+}
+function syncWmGrid() {
+  for (const i of document.querySelectorAll('input[name="wmpos"]')) i.checked = i.value === `${wm.x},${wm.y}`;
+}
+function syncWm() {
+  $("wm-opts").hidden = wm.kind === "none";
+  for (const n of document.querySelectorAll("[data-wm]")) n.hidden = n.dataset.wm !== wm.kind;
+  $("wm-size-val").textContent = wm.kind === "logo" ? `${wm.size}% of the width` : `${wm.size * 3} px text`;
+  $("wm-opacity-val").textContent = wm.opacity + "%";
+  $("wm-logo-note").textContent = wm.logo ? "A logo is loaded. Choose another file to replace it." : "";
+  syncWmGrid();
+}
+async function uploadMark(blob) {
+  const r = await fetch("/api/logo", { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "The image could not be uploaded");
+  return d.id;
+}
+// what the job gets; drawn text is uploaded now, at its final size
+async function watermarkPayload() {
+  const place = { x: wm.x, y: wm.y, size: wm.size, opacity: wm.opacity };
+  if (wm.kind === "logo") {
+    if (!wm.logo) throw new Error("Choose a logo image for the watermark, or set Watermark to None.");
+    return { kind: "logo", image: wm.logo, ...place };
+  }
+  if (wm.kind === "text" && wm.text.trim()) {
+    const blob = await new Promise((res) => textCanvas().toBlob(res, "image/png"));
+    return { kind: "text", image: await uploadMark(blob), ...place };
+  }
+  return null;
+}
+{
+  const i = document.querySelector(`input[name="wm"][value="${wm.kind}"]`);
+  if (i) i.checked = true;
+  $("wm-text").value = wm.text;
+  $("wm-color").value = wm.color;
+  $("wm-size").value = wm.size;
+  $("wm-opacity").value = wm.opacity;
+  syncWm();
+}
+for (const i of document.querySelectorAll('input[name="wm"]')) {
+  i.addEventListener("change", () => { wm.kind = radio("wm"); saveWm(); syncWm(); drawPreview(); if (wm.kind === "text" && !wm.text) $("wm-text").focus(); });
+}
+for (const i of document.querySelectorAll('input[name="wmpos"]')) {
+  i.addEventListener("change", () => { [wm.x, wm.y] = i.value.split(",").map(Number); saveWm(); drawPreview(); });
+}
+$("wm-text").addEventListener("input", () => { wm.text = $("wm-text").value; saveWm(); drawPreview(); });
+$("wm-color").addEventListener("input", () => { wm.color = $("wm-color").value; saveWm(); drawPreview(); });
+$("wm-size").addEventListener("input", () => { wm.size = Number($("wm-size").value); saveWm(); syncWm(); drawPreview(); });
+$("wm-opacity").addEventListener("input", () => { wm.opacity = Number($("wm-opacity").value); saveWm(); syncWm(); drawPreview(); });
+$("wm-file").addEventListener("change", async () => {
+  const f = $("wm-file").files[0];
+  if (!f) return;
+  $("wm-file-err").textContent = "";
+  $("wm-logo-note").textContent = "Uploading…";
+  try { wm.logo = await uploadMark(f); saveWm(); }
+  catch (e) { $("wm-file-err").textContent = e.message; }
+  syncWm();
+  drawPreview();
+});
+
+// what the chosen language will use, from the loaded video's caption list
+function langNote() {
+  const pick = $("sub-lang").value, v = state.video, note = $("lang-note");
+  if (pick === "auto") { note.textContent = "Subtitles follow the spoken language."; return; }
+  const lang = pick === "hinglish" ? "hi" : pick;  // Hinglish starts from Hindi subtitles
+  const name = lang === "en" ? "English" : "Hindi";
+  const roman = pick === "hinglish" ? " Then written in Roman letters, like “kya haal hai bhai”." : "";
+  let text;
+  if (!v) text = aiMode ? `${name}: from captions when the video has them, otherwise translated with AI.` : `${name}: from captions when the video has them.`;
+  else {
+    const c = v.captions || {};
+    if ((c.manual || []).includes(lang)) text = `${name} captions found on this video.`;
+    else if ((c.spoken || []).includes(lang)) text = `The video is spoken in ${name}; its captions are used.`;
+    else if (aiMode) text = `No ${name} captions here: the clips' lines will be translated with your AI key.`;
+    else if ((c.auto || []).includes(lang)) text = `No ${name} captions here: YouTube's machine translation is used. Add a Groq key for better translation.`;
+    else text = `No ${name} captions on this video. Add a Groq key in .env to translate.`;
+  }
+  note.textContent = text + roman;
+}
+
+// ---------------------------------------------------------------- 4 Make clips, progress, results
+const ORDER = ["Downloading", "Transcribing", "Finding moments", "Rendering"];
+const ALIAS = { "Fetching clip video": "Rendering", "Done": "Rendering" };
+let timer = null;
+
+function fieldError(id, msg) {
+  const input = $(id), err = $(id + "-err");
+  input.setAttribute("aria-invalid", msg ? "true" : "false");
+  err.textContent = msg; err.hidden = !msg;
+}
+function renderDownloads(dl) {
+  const items = (dl && dl.items) || [];
+  $("dl").hidden = items.length === 0;
+  $("dl-total").textContent = `${mb(dl ? dl.total_bytes : 0)} downloaded`;
+  $("dl-list").replaceChildren(...items.map((it) => {
+    const known = it.total > 0;
+    const pct = it.status === "done" ? 100 : known ? Math.min(100, 100 * it.done / it.total) : 0;
+    const bar = el("div", { class: "dl__bar" + (it.status === "downloading" && !known ? " is-open" : "") }, [el("span")]);
+    bar.firstChild.style.width = pct + "%";
+    const st = it.status === "done" ? "✓ done" : it.status === "error" ? "failed" : it.speed > 0 ? `${mb(it.speed)}/s` : "downloading…";
+    return el("li", { class: "dl__row", "data-status": it.status }, [
+      el("span", { class: "dl__name", text: it.label }),
+      el("span", { class: "dl__size", text: known && it.status !== "done" ? `${mb(it.done)} / ${mb(it.total)}` : mb(it.done) }),
+      bar,
+      el("span", { class: "dl__sub" }, [el("span", { text: known && it.status !== "done" ? `${Math.floor(pct)}%` : "" }), el("b", { text: st })]),
+    ]);
+  }));
+}
+// a file name from the chosen title (keeps emoji; drops what Windows does not allow)
+function fileName(title, fallback) {
+  const t = (title || "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80).replace(/[. ]+$/, "");
+  return (t || fallback.replace(/\.mp4$/, "")) + ".mp4";
+}
+const TITLE_NAMES = { label: "Yours", hook: "Hook", hinglish: "Hinglish", en: "English" };
+let pickId = 0;
+// MyClipper's own popup instead of the browser's confirm/alert. Resolves true when OK is pressed.
+function popup({ title, name = "", text = "", ok = "Delete", cancel = "Cancel", danger = true }) {
+  const d = $("modal");
+  $("modal-h").textContent = title;
+  $("modal-name").textContent = name;
+  $("modal-name").hidden = !name;
+  $("modal-text").textContent = text;
+  $("modal-text").hidden = !text;
+  $("modal-ok").textContent = ok;
+  $("modal-ok").className = `btn btn--small ${danger ? "btn--danger-solid" : "btn--primary"}`;
+  $("modal-cancel").textContent = cancel || "";
+  $("modal-cancel").hidden = !cancel;
+  return new Promise((resolve) => {
+    const done = (v) => {
+      $("modal-ok").onclick = $("modal-cancel").onclick = d.oncancel = d.onclick = null;
+      if (d.open) d.close();
+      resolve(v);
+    };
+    $("modal-ok").onclick = () => done(true);
+    $("modal-cancel").onclick = () => done(false);
+    d.oncancel = (e) => { e.preventDefault(); done(false); };        // Esc
+    d.onclick = (e) => { if (e.target === d) done(false); };          // click outside the box
+    d.showModal();
+    (cancel ? $("modal-cancel") : $("modal-ok")).focus();
+  });
+}
+const sorry = (msg) => popup({ title: "Could not delete", text: msg, ok: "OK", cancel: "", danger: false });
+async function deleteReq(url) {
+  const r = await fetch(url, { method: "DELETE" });
+  let d = {};
+  try { d = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Could not delete");
+  return d;
+}
+function clipCard(jobId, c, onDelete = null) {
+  const src = `/clips/${encodeURIComponent(jobId)}/${encodeURIComponent(c.file)}`;
+  const size = c.bytes ? ` · ${mb(c.bytes)}` : "";
+  const titles = c.titles || {};
+  const h3 = el("h3", { text: c.title || c.file });
+  const dl = el("a", { class: "btn btn--secondary", href: src, download: fileName(c.title, c.file), text: "Download clip" });
+  const tags = c.tags || [];
+  const parts = [el("span", { class: "mono", text: `${fmt(c.start)} – ${fmt(c.end)}${size}` })];
+  const keys = ["label", "hook", "hinglish", "en"].filter((k) => k === "en" ? true : titles[k]);
+  if (Object.keys(titles).length) {
+    const group = el("div", { class: "title-pick", role: "radiogroup", "aria-label": "Title" });
+    const name = `pick-${++pickId}`;
+    for (const k of keys) {
+      const input = el("input", { type: "radio", name, value: k });
+      if (k === (c.choice || "")) input.checked = true;
+      if (!titles[k]) { input.disabled = true; }
+      const lab = el("label", titles[k] ? {} : { title: "Add a Groq key to .env for English titles" }, [input, TITLE_NAMES[k]]);
+      input.addEventListener("change", async () => {
+        h3.textContent = titles[k];
+        dl.setAttribute("download", fileName(titles[k], c.file));
+        c.title = titles[k]; c.choice = k;
+        try { await fetch(`/api/jobs/${encodeURIComponent(jobId)}/clips/${encodeURIComponent(c.file)}/title`,
+                          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice: k }) }); } catch (_) {}
+      });
+      group.appendChild(lab);
+    }
+    parts.push(group);
+  }
+  parts.push(h3, el("p", { text: c.hook || "" }));
+  if (tags.length) parts.push(el("p", { class: "tags", text: tags.join(" ") }));
+  const copy = el("button", { class: "btn btn--secondary", type: "button", text: tags.length ? "Copy title + tags" : "Copy title" });
+  copy.addEventListener("click", async () => {
+    const text = (c.title || "") + (tags.length ? "\n\n" + tags.join(" ") : "");
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { const t = el("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    copy.textContent = "Copied";
+    setTimeout(() => { copy.textContent = tags.length ? "Copy title + tags" : "Copy title"; }, 1500);
+  });
+  const pubBtn = el("button", { class: "btn btn--primary", type: "button", text: "Publish" });
+  pubBtn.addEventListener("click", () => openPublish(jobId, c));
+  const actions = [pubBtn, copy, dl];
+  parts.push(el("ul", { class: "pub", "data-pub": `${jobId}/${c.file}`, hidden: "" }));
+  if (onDelete) {
+    const del = el("button", { class: "btn btn--secondary btn--danger", type: "button", text: "Delete clip" });
+    del.addEventListener("click", async () => {
+      if (!await popup({ title: "Delete this clip?", name: c.title || c.file,
+                         text: `The video${c.bytes ? ` (${mb(c.bytes)})` : ""} and its subtitle file are removed from your disk. This cannot be undone.`,
+                         ok: "Delete clip" })) return;
+      del.disabled = true;
+      del.textContent = "Deleting…";
+      try { await deleteReq(`/api/jobs/${encodeURIComponent(jobId)}/clips/${encodeURIComponent(c.file)}`); onDelete(c); }
+      catch (e) { sorry(e.message); del.disabled = false; del.textContent = "Delete clip"; }
+    });
+    actions.push(del);
+  }
+  parts.push(el("div", { class: "card-actions" }, actions));
+  return el("article", { class: "card" }, [
+    el("video", { src, controls: "", preload: "metadata", playsinline: "", "aria-label": c.title || c.file }),
+    el("div", { class: "card__body" }, parts),
+  ]);
+}
+// ---------------------------------------------------------------- Publish to YouTube Shorts / Facebook Reels
+let pubClip = null, pubTimer = null;
+const pad2 = (n) => String(n).padStart(2, "0");
+const localInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const whenText = (s) => new Date(s * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+async function loadAccounts() {
+  let a;
+  try { a = await (await fetch("/api/publish/accounts")).json(); }
+  catch (_) { $("acct-yt-text").textContent = $("acct-fb-text").textContent = "Could not check."; return; }
+  const yt = a.youtube, fb = a.facebook, btnBox = $("acct-yt-btn");
+  btnBox.replaceChildren();
+  $("pub-yt").disabled = !yt.connected;
+  if (yt.connected) {
+    $("acct-yt-text").textContent = yt.channel ? `Connected: ${yt.channel}` : "Connected";
+    const b = el("button", { class: "btn btn--secondary btn--small", type: "button", text: "Disconnect" });
+    b.onclick = async () => { await fetch("/api/youtube/disconnect", { method: "POST" }); loadAccounts(); };
+    btnBox.append(b);
+  } else if (yt.ready) {
+    $("acct-yt-text").textContent = "Not connected. Sign in once with the channel's Google account.";
+    const b = el("a", { class: "btn btn--secondary btn--small", href: "/api/youtube/connect", target: "_blank", rel: "noopener", text: "Connect YouTube" });
+    b.onclick = () => { const t = setInterval(async () => { if (!$("pub").open) return clearInterval(t); await loadAccounts(); if (!$("pub-yt").disabled) { $("pub-yt").checked = true; clearInterval(t); } }, 3000); };
+    btnBox.append(b);
+  } else {
+    $("acct-yt-text").textContent = "Not set up: put the client_secret JSON file from Google Cloud in the MyClipper folder (see README).";
+  }
+  $("pub-fb").disabled = !fb.ready;
+  $("acct-fb-text").textContent = fb.ready ? `Page: ${fb.page}` : fb.error || "Not set up: add FB_PAGE_ID and FB_PAGE_TOKEN to .env and restart (see README).";
+  const dur = pubClip ? pubClip.c.end - pubClip.c.start : 0;
+  if (fb.ready && dur > 90) { $("pub-fb").disabled = true; $("acct-fb-text").textContent = `Page: ${fb.page}. This clip is ${Math.round(dur)} s; Reels allow at most 90 s.`; }
+  const ig = a.instagram || {};
+  $("pub-ig").disabled = !ig.ready;
+  $("acct-ig-text").textContent = ig.ready ? `@${ig.username}` : ig.error || "Not set up: add IG_USER_ID to .env and restart (see README).";
+  for (const id of ["pub-yt", "pub-fb", "pub-ig"]) if ($(id).disabled) $(id).checked = false;
+  syncWhen();
+}
+function syncWhen() {
+  const later = radio("pub-when") === "later";
+  $("pub-time-field").hidden = !later;
+  $("pub-ig-hint").hidden = !(later && $("pub-ig").checked);
+}
+$("pub-ig").addEventListener("change", syncWhen);
+function openPublish(jobId, c) {
+  pubClip = { jobId, c };
+  $("pub-title").value = (c.title || "").slice(0, 100);
+  $("pub-desc").value = [c.hook && c.hook !== c.title ? c.hook : "", (c.tags || []).join(" ")].filter(Boolean).join("\n\n");
+  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(18, 0, 0, 0);   // default: tomorrow 6 PM
+  $("pub-time").value = localInput(t);
+  $("pub-time").min = localInput(new Date(Date.now() + 16 * 60000));
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  $("pub-tz").textContent = `Your PC's time${tz ? ` (${tz === "Asia/Calcutta" || tz === "Asia/Kolkata" ? "IST" : tz})` : ""}`;
+  $("pub-yt").checked = $("pub-fb").checked = $("pub-ig").checked = true;
+  $("pub-err").hidden = true;
+  $("pub-ok").disabled = false; $("pub-ok").textContent = "Publish";
+  syncWhen();
+  loadAccounts();
+  $("pub").showModal();
+}
+for (const r of document.querySelectorAll('input[name="pub-when"]')) r.addEventListener("change", syncWhen);
+$("pub-cancel").addEventListener("click", () => $("pub").close());
+$("pub-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = (m) => { $("pub-err").textContent = m; $("pub-err").hidden = false; };
+  const platforms = [["youtube", "pub-yt"], ["facebook", "pub-fb"], ["instagram", "pub-ig"]].filter(([, id]) => $(id).checked).map(([p]) => p);
+  if (!platforms.length) return err("Tick at least one: YouTube, Facebook or Instagram.");
+  let when = null;
+  if (radio("pub-when") === "later") {
+    const d = new Date($("pub-time").value);
+    if (isNaN(d)) return err("Pick a date and time.");
+    if (d.getTime() < Date.now() + 15 * 60000) return err("Pick a time at least 15 minutes from now, or choose Now.");
+    when = Math.floor(d.getTime() / 1000);
+  }
+  $("pub-ok").disabled = true; $("pub-ok").textContent = "Queuing…";
+  try {
+    const r = await fetch("/api/publish", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job: pubClip.jobId, file: pubClip.c.file, platforms, when,
+                             title: $("pub-title").value, description: $("pub-desc").value, tags: pubClip.c.tags || [] }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Could not publish");
+    $("pub").close();
+    refreshUploads();
+  } catch (x) { err(x.message); $("pub-ok").disabled = false; $("pub-ok").textContent = "Publish"; }
+});
+const PUB_NAME = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram" };
+function pubRow(u) {
+  const when = u.when ? whenText(u.when) : "";
+  const text = {
+    queued: "Waiting to upload",
+    waiting: `Will upload and post at ${when}. Keep MyClipper open then.`,
+    uploading: `Uploading ${Math.floor(u.pct || 0)}%`,
+    processing: `Uploaded, ${PUB_NAME[u.platform] || ""} is checking it…`,
+    ready: `Uploaded. Posts at ${when}. Keep MyClipper open.`,
+    posting: "Posting…",
+    scheduled: `Scheduled for ${when}`,
+    published: "Published",
+    error: "Failed: " + (u.error || ""),
+  }[u.status] || u.status;
+  const kids = [el("b", { text: PUB_NAME[u.platform] || u.platform }), el("span", { text: text })];
+  if (u.link && u.status !== "error") kids.push(el("a", { href: u.link, target: "_blank", rel: "noopener", text: "Open" }));
+  if (u.status === "error") {
+    const r = el("button", { type: "button", text: "Retry" });
+    r.onclick = async () => {
+      const res = await fetch(`/api/uploads/${u.id}/retry`, { method: "POST" });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); popup({ title: "Could not retry", text: d.detail || "", ok: "OK", cancel: "", danger: false }); }
+      refreshUploads();
+    };
+    kids.push(r);
+  }
+  if (!["uploading", "processing", "posting"].includes(u.status)) {
+    const x = el("button", { type: "button", text: "Hide", title: "Remove from this list (the video online stays)" });
+    x.onclick = async () => { await fetch(`/api/uploads/${u.id}`, { method: "DELETE" }); refreshUploads(); };
+    kids.push(x);
+  }
+  if (u.note) kids.push(el("span", { class: "note", text: u.note }));
+  return el("li", { "data-status": u.status }, kids);
+}
+async function refreshUploads() {
+  clearTimeout(pubTimer);
+  let list = [];
+  try { list = (await (await fetch("/api/uploads")).json()).uploads || []; } catch (_) { pubTimer = setTimeout(refreshUploads, 5000); return; }
+  for (const box of document.querySelectorAll("[data-pub]")) {
+    const mine = list.filter((u) => `${u.job}/${u.file}` === box.dataset.pub);
+    box.replaceChildren(...mine.map(pubRow));
+    box.hidden = !mine.length;
+  }
+  const busy = list.some((u) => ["queued", "uploading", "processing", "posting"].includes(u.status));
+  const soon = list.some((u) => ["waiting", "ready"].includes(u.status));
+  if (busy || soon) pubTimer = setTimeout(refreshUploads, busy ? 2000 : 15000);
+}
+
+// the overall bar glides toward the server's value instead of jumping
+let meterShown = 0, meterTarget = 0, meterRaf = 0;
+function meterTo(pct, instant = false) {
+  meterTarget = pct;
+  if (instant) meterShown = pct;
+  if (!meterRaf) meterRaf = requestAnimationFrame(meterStep);
+}
+function meterStep() {
+  const gap = meterTarget - meterShown;
+  meterShown = Math.abs(gap) < 0.05 ? meterTarget : meterShown + gap * 0.08 + Math.sign(gap) * 0.02;
+  $("fill").style.transform = `scaleX(${meterShown / 100})`;
+  $("pct").textContent = Math.floor(meterShown) + "%";
+  meterRaf = meterShown === meterTarget ? 0 : requestAnimationFrame(meterStep);
+}
+function renderClipsProgress(list) {
+  $("renders").hidden = !list || !list.length;
+  if (!list || !list.length) return;
+  const done = list.filter((r) => r.status === "done").length;
+  $("renders-total").textContent = `${done} of ${list[0].of} ready`;
+  $("renders-list").replaceChildren(...list.map((r) => {
+    const bar = el("div", { class: "dl__bar" }, [el("span")]);
+    bar.firstChild.style.width = r.pct + "%";
+    const state = r.status === "done" ? "✓ done" : r.status === "stopped" ? "stopped" : "rendering…";
+    return el("li", { class: "dl__row", "data-status": r.status === "done" ? "done" : r.status }, [
+      el("span", { class: "dl__name", text: `Clip ${r.n}` + (r.label ? ` · ${r.label}` : "") }),
+      el("span", { class: "dl__size", text: `${Math.floor(r.pct)}%` }),
+      bar,
+      el("span", { class: "dl__sub" }, [el("span"), el("b", { text: state })]),
+    ]);
+  }));
+}
+function showProgress(job) {
+  $("progress").hidden = false;
+  $("progress-card").hidden = false;
+  const pct = clamp(job.percent || 0, 0, 100);
+  meterTo(pct, pct === 0);
+  $("meter").setAttribute("aria-valuenow", String(pct));
+  $("stage").textContent = job.stage || "";
+  renderClipsProgress(job.renders);
+  const running = job.status === "running";
+  $("stop").hidden = !running;
+  $("stop").disabled = job.stage === "Stopping";
+  $("stop").textContent = job.stage === "Stopping" ? "Stopping…" : "Stop";
+  $("go").disabled = running;
+  $("go-ts").disabled = running;
+  const at = job.status === "done" ? ORDER.length : ORDER.indexOf(ALIAS[job.stage] || job.stage);
+  for (const li of $("steps").children) {
+    const i = ORDER.indexOf(li.dataset.step);
+    li.dataset.state = at < 0 ? "" : i < at ? "done" : i === at ? "now" : "";
+  }
+  renderDownloads(job.downloads);
+  $("log").textContent = (job.log || []).slice(-4).join("\n");
+  const line = $("status-line");
+  line.classList.toggle("is-error", job.status === "error");
+  line.textContent = job.status === "error" ? "The job stopped: " + (job.error || "unknown error")
+                   : job.status === "stopped" ? "Stopped. Finished clips are kept below and in My clips."
+                   : job.status === "done" ? "Done. Your clips are below." : "Working. You can leave this tab open.";
+}
+let shown = "";
+function showResults(jobId, result, running = false) {
+  if (!result || !result.clips.length) { $("results").hidden = true; shown = ""; return; }
+  const n = result.clips.length;
+  $("source").textContent = running ? `${n} clip${n === 1 ? "" : "s"} ready so far, more on the way`
+    : result.mode === "stopped" ? `${n} clip${n === 1 ? "" : "s"} kept. The job was stopped part-way.`
+    : `${n} clip${n === 1 ? "" : "s"} from ${result.source_title}` + (result.mode ? ` · ${result.mode}` : "");
+  const key = jobId + ":" + result.clips.map((c) => c.file).join(",");
+  const onDelete = running ? null : (gone) => {
+    result.clips = result.clips.filter((x) => x.file !== gone.file);
+    showResults(jobId, result, false);
+  };
+  if (key !== shown) { $("clips").replaceChildren(...result.clips.map((c) => clipCard(jobId, c, onDelete))); shown = key; refreshUploads(); }
+  $("results").hidden = false;
+}
+async function poll(jobId) {
+  try {
+    const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+    if (r.status === 404) { try { localStorage.removeItem("myclipper-job"); } catch (_) {} $("go").disabled = false; $("go-ts").disabled = false; return; }
+    const job = await r.json();
+    showProgress(job);
+    if (job.status === "running") {
+      if (job.clips && job.clips.length) showResults(jobId, { clips: job.clips }, true);
+      timer = setTimeout(() => poll(jobId), 700);
+      return;
+    }
+    if (job.status === "done") showResults(jobId, job.result);
+    else if (job.clips && job.clips.length) showResults(jobId, { clips: job.clips, source_title: "", mode: "stopped" });
+  } catch (e) {
+    timer = setTimeout(() => poll(jobId), 3000);
+  }
+}
+function check() {
+  const tests = {
+    url: (v) => /^https?:\/\/\S+$/i.test(v.trim()) ? "" : "Paste a link that starts with http:// or https://",
+    count: (v) => v >= 1 && v <= 20 && Number.isInteger(+v) ? "" : "Choose between 1 and 20 clips",
+    min: (v) => v >= 5 && v <= 180 ? "" : "Write a length from 5 to 180 seconds",
+    max: (v) => v >= 5 && v <= 180 ? (+v >= +$("min").value ? "" : "Make the longest at least the shortest") : "Write a length from 5 to 180 seconds",
+  };
+  let first = null, n = 0;
+  for (const [id, test] of Object.entries(tests)) {
+    const msg = test($(id).value);
+    fieldError(id, msg);
+    if (msg) { n++; first = first || $(id); }
+  }
+  if (first) {
+    first.focus();
+    $("status-line").classList.add("is-error");
+    $("status-line").textContent = n === 1 ? "One field needs a fix." : `${n} fields need a fix.`;
+  }
+  return !first;
+}
+let currentJob = null;
+// the same pattern the server uses: "1:11:54 - Title", "[4:05] Title", "5:00 Title"
+const TS_RE = /^\s*[\[(]?((?:\d{1,2}:)?\d{1,3}:\d{2})[\])]?\s*(?:[-\u2013\u2014:|\u2022]+\s*)?(.*?)\s*$/;
+const parseStamps = (text) => text.split(/\r?\n/).filter((l) => TS_RE.test(l));
+function stampsHint() {
+  const n = parseStamps($("stamps").value).length;
+  const lead = Number($("lead").value);
+  $("lead-val").textContent = `${lead} s`;
+  const how = lead ? `Each clip starts ${lead} s before its time` : "Each clip starts exactly at its time";
+  $("stamps-hint").textContent = n ? `${n} timestamp${n === 1 ? "" : "s"} found. ${how} and runs for the Longest seconds above.`
+                                   : `${how} and runs for the Longest seconds above. The text after the time becomes the clip's title.`;
+}
+$("stamps").addEventListener("input", () => { stampsHint(); fieldError("stamps", ""); });
+$("lead").addEventListener("input", () => {
+  stampsHint();
+  try { localStorage.setItem("myclipper-lead", $("lead").value); } catch (_) {}
+});
+try { const v = localStorage.getItem("myclipper-lead"); if (v !== null && v !== "") $("lead").value = v; } catch (_) {}
+stampsHint();
+$("form").addEventListener("submit", (ev) => { ev.preventDefault(); startJob(false); });
+$("go-ts").addEventListener("click", () => startJob(true));
+$("stop").addEventListener("click", async () => {
+  if (!currentJob) return;
+  $("stop").disabled = true;
+  $("stop").textContent = "Stopping…";
+  try { await fetch(`/api/jobs/${encodeURIComponent(currentJob)}/stop`, { method: "POST" }); } catch (_) {}
+});
+async function startJob(fromStamps) {
+  if (!check()) return;
+  if (fromStamps && !parseStamps($("stamps").value).length) {
+    fieldError("stamps", "Paste at least one line like 22:20 - Strip club");
+    $("stamps").focus();
+    return;
+  }
+  clearTimeout(timer);
+  $("go").disabled = true;
+  $("go-ts").disabled = true;
+  $("results").hidden = true;
+  showProgress({ percent: 0, stage: "Starting", log: [], status: "running", renders: [] });
+  $("progress-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const body = {
+    url: $("url").value.trim(), count: Number($("count").value), min_len: Number($("min").value), max_len: Number($("max").value),
+    quality: radio("quality"), layout: layoutPayload(), sub_lang: $("sub-lang").value, style: stylePayload(),
+  };
+  body.motion = $("motion").checked;
+  if (fromStamps) { body.timestamps = $("stamps").value; body.lead = Number($("lead").value); }
+  try {
+    body.watermark = await watermarkPayload();
+    const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "The server refused the request");
+    try { localStorage.setItem("myclipper-job", d.id); } catch (_) {}
+    currentJob = d.id;
+    poll(d.id);
+  } catch (e) {
+    $("go").disabled = false;
+    $("go-ts").disabled = false;
+    $("stop").hidden = true;
+    $("progress-card").hidden = true;
+    $("status-line").classList.add("is-error");
+    $("status-line").textContent = e.message;
+  }
+}
+
+// ---------------------------------------------------------------- My clips
+const STATUS_TEXT = { running: "Making", done: "Done", error: "Stopped (error)", stopped: "Stopped" };
+let libTimer = null, libBusy = false;
+const groups = new Map();
+function groupMeta(j) {
+  const ready = j.clips.length, planned = Math.max(j.planned || 0, ready);
+  let meta = `${j.created}`;
+  if (j.status === "running") meta += ` · ${j.stage || "Starting"} ${j.percent}% · ${ready} of ${planned || "?"} clips ready`;
+  if (j.downloaded_bytes) meta += ` · ${mb(j.downloaded_bytes)} downloaded`;
+  if (j.mode) meta += ` · ${j.mode}`;
+  return meta;
+}
+async function loadLibrary() {
+  if (libBusy) return;
+  libBusy = true;
+  clearTimeout(libTimer);
+  libTimer = null;
+  try {
+    const { jobs, disk } = await (await fetch("/api/library")).json();
+    libraryTools(disk);
+    const total = jobs.reduce((n, j) => n + j.clips.length, 0);
+    const bytes = jobs.reduce((n, j) => n + j.clips.reduce((m, c) => m + (c.bytes || 0), 0), 0);
+    $("library-meta").textContent = jobs.length
+      ? `${total} clip${total === 1 ? "" : "s"} from ${jobs.length} video${jobs.length === 1 ? "" : "s"}` + (bytes ? ` · ${mb(bytes)}` : "") : "";
+    if (!jobs.length) {
+      groups.clear();
+      $("library-list").replaceChildren(el("p", { class: "empty", text: "No clips yet. Go to Create, load a link and press Make clips." }));
+      return;
+    }
+    const nodes = jobs.map((j) => {
+      const sig = JSON.stringify([j.status, j.title, j.planned, j.error, j.mode, j.clips.map((c) => c.file)]);
+      const old = groups.get(j.id);
+      if (old && old.sig === sig) { old.meta.textContent = groupMeta(j); return old.node; }
+      const node = buildGroup(j);
+      if (old) old.node.replaceWith(node);
+      groups.set(j.id, { sig, node, meta: node.querySelector(".group__meta") });
+      return node;
+    });
+    const list = $("library-list");
+    const same = nodes.length === list.children.length && nodes.every((n, i) => list.children[i] === n);
+    if (!same) list.replaceChildren(...nodes);
+    refreshUploads();
+    for (const id of [...groups.keys()]) if (!jobs.some((j) => j.id === id)) groups.delete(id);
+    if (jobs.some((j) => j.status === "running") && !$("library-list").closest("[data-view]").hidden) libTimer = setTimeout(loadLibrary, 3000);
+  } catch (e) {
+    $("library-meta").textContent = "Could not load My clips.";
+    libTimer = setTimeout(loadLibrary, 5000);
+  } finally {
+    libBusy = false;
+  }
+}
+function deleteJobButton(j) {
+  const size = j.disk_bytes ? ` (${mb(j.disk_bytes)})` : "";
+  const b = el("button", { class: "btn btn--secondary btn--danger btn--small", type: "button", text: `Delete job${size}` });
+  b.addEventListener("click", async () => {
+    const n = j.clips.length;
+    if (!await popup({ title: "Delete this whole job?", name: j.title || j.url || "This job",
+                       text: `${n ? `All ${n} clip${n === 1 ? "" : "s"}` : "Everything"} and the job's folder${size} are removed from your disk. This cannot be undone.`,
+                       ok: "Delete job" })) return;
+    b.disabled = true;
+    b.textContent = "Deleting…";
+    try {
+      await deleteReq(`/api/jobs/${encodeURIComponent(j.id)}`);
+      try { if (localStorage.getItem("myclipper-job") === j.id) localStorage.removeItem("myclipper-job"); } catch (_) {}
+      loadLibrary();
+    } catch (e) { sorry(e.message); b.disabled = false; b.textContent = `Delete job${size}`; }
+  });
+  return b;
+}
+function libraryTools(disk) {
+  const box = $("library-tools");
+  if (!disk) { box.hidden = true; return; }
+  const parts = [el("span", { text: `MyClipper uses ${mb(disk.used + (disk.preview || 0))}` + (disk.free != null ? ` · ${mb(disk.free)} free on this disk` : "") })];
+  if (disk.preview > 0) {
+    const b = el("button", { class: "btn btn--secondary btn--small", type: "button", text: `Clear preview frames (${mb(disk.preview)})` });
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await deleteReq("/api/preview-cache"); } catch (e) { sorry(e.message); }
+      loadLibrary();
+    });
+    parts.push(b);
+  }
+  box.replaceChildren(...parts);
+  box.hidden = false;
+}
+function buildGroup(j) {
+  const ready = j.clips.length, planned = Math.max(j.planned || 0, ready);
+  const done = j.status !== "running";
+  const cards = j.clips.map((c) => clipCard(j.id, c, done ? () => loadLibrary() : null));
+  if (j.status === "running") {
+    for (let i = ready + 1; i <= planned; i++) cards.push(el("div", { class: "card card--pending", text: i === ready + 1 ? `Clip ${i} is being made…` : `Clip ${i} waits its turn` }));
+    if (!planned) cards.push(el("div", { class: "card card--pending", text: "Finding the best moments…" }));
+  }
+  const head = el("div", { class: "group__head" }, [
+    el("div", {}, [el("h3", { text: j.title || j.url || "Video" }), el("p", { class: "group__meta", text: groupMeta(j) })]),
+    el("div", { class: "group__actions" }, [
+      el("span", { class: "chip", "data-status": j.status, text: STATUS_TEXT[j.status] || j.status }),
+      ...(done ? [deleteJobButton(j)] : []),
+    ]),
+  ]);
+  const parts = [head];
+  if (j.error) parts.push(el("p", { class: "form__status is-error", text: j.error }));
+  if (cards.length) parts.push(el("div", { class: "clips" }, cards));
+  else if (j.status !== "running") parts.push(el("p", { class: "muted", text: "No clips in this job." }));
+  return el("section", { class: "group" }, parts);
+}
+
+// ---------------------------------------------------------------- start
+restoreChoices();
+$("split-val").textContent = $("split").value + "%";
+$("vpos-val").textContent = $("vpos").value + "% down";
+$("cap-size-val").textContent = $("cap-size").value + "%";
+for (const t of document.querySelectorAll(".tpl")) t.style.setProperty("--hl", $("cap-color").value);
+showView();
+drawEditor();
+langNote();
+try {
+  const fromHash = (location.hash.match(/^#job=([0-9a-f]{12})$/) || [])[1];
+  const last = fromHash || localStorage.getItem("myclipper-job");
+  if (last) { $("go").disabled = true; currentJob = last; poll(last); }
+} catch (_) {}
+</script>
+</body>
+</html>

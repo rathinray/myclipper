@@ -1,0 +1,31 @@
+# Environment & credentials
+.env
+.env.*
+!.env.example
+client_secret*.json
+youtube_token.json
+uploads.json
+*.pem
+*.key
+
+# Python & virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Runtime data, generated clips & user assets
+jobs/
+logos/
+shots/
+
+# Local tooling & browser profiles
+.claude/
+.taste-skill/
+skills-lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
